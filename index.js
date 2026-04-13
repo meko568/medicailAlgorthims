@@ -561,20 +561,7 @@ function calculateHasbled() {
             </div>
         </div>
 
-        <div class="result-item">
-            <strong>Risk Factors Present:</strong>
-            <div style="margin-top: 8px; line-height: 1.8;">
-                <div>Hypertension: ${hypertension === 'yes' ? '✓ Yes' : '✗ No'}</div>
-                <div>Renal Disease: ${renal === 'yes' ? '✓ Yes' : '✗ No'}</div>
-                <div>Liver Disease: ${liver === 'yes' ? '✓ Yes' : '✗ No'}</div>
-                <div>Stroke History: ${stroke === 'yes' ? '✓ Yes' : '✗ No'}</div>
-                <div>Prior Bleeding: ${bleeding === 'yes' ? '✓ Yes' : '✗ No'}</div>
-                <div>Labile INR: ${inr === 'yes' ? '✓ Yes' : '✗ No'}</div>
-                <div>Age >65: ${age === 'yes' ? '✓ Yes' : '✗ No'}</div>
-                <div>Bleeding Drugs: ${drugs === 'yes' ? '✓ Yes' : '✗ No'}</div>
-                <div>Alcohol Use: ${alcohol === 'yes' ? '✓ Yes' : '✗ No'}</div>
-            </div>
-        </div>
+
     `;
     resultBox.classList.add('show');
 }
@@ -730,20 +717,6 @@ function calculateCHA2DS2() {
         </div>
 
         <div class="result-item">
-            <strong>Score Components:</strong>
-            <div style="margin-top: 8px; line-height: 1.8; font-size: 0.9em;">
-                <div><strong>C</strong> - Congestive Heart Failure: ${chf === 'yes' ? '✓ 1 point' : '✗ 0 points'}</div>
-                <div><strong>H</strong> - Hypertension: ${hypertension === 'yes' ? '✓ 1 point' : '✗ 0 points'}</div>
-                <div><strong>A₂</strong> - Age: ${age >= 75 ? '✓ 2 points (≥75)' : (age >= 65 ? '✓ 1 point (65-74)' : '✗ 0 points')}</div>
-                <div><strong>D</strong> - Diabetes: ${diabetes === 'yes' ? '✓ 1 point' : '✗ 0 points'}</div>
-                <div><strong>S₂</strong> - Prior Stroke/TIA: ${stroke === 'yes' ? '✓ 2 points' : '✗ 0 points'}</div>
-                <div><strong>V</strong> - Vascular Disease: ${vasc === 'yes' ? '✓ 1 point' : '✗ 0 points'}</div>
-                <div><strong>A</strong> - Age 65-74: <em>(included in A₂)</em></div>
-                <div><strong>Sc</strong> - Sex (Female): ${sex === 'female' ? '✓ 1 point' : '✗ 0 points'}</div>
-            </div>
-        </div>
-
-        <div class="result-item">
             <strong>Clinical Guidance:</strong>
             <div style="margin-top: 8px; line-height: 1.6; font-size: 0.9em;">
                 <div style="padding: 10px; background: linear-gradient(135deg, #ecf0f1 0%, #f8f9fa 100%); border-radius: 6px; margin-bottom: 8px;">
@@ -845,7 +818,7 @@ function getClinicialEvidenceContent(score, riskPercent) {
     };
 
     const evidence = evidenceData[score] || evidenceData[9];
-    
+
     return `
         <div style="padding: 12px; background: white; border-radius: 6px; margin-bottom: 10px;">
             <div style="font-weight: 700; color: #1e40af; margin-bottom: 6px;">Annual Stroke Risk:</div>
