@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Algorithms Calculator</title>
+    <link rel="stylesheet" href="index.css">
+
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 Medical Algorithms Calculator</h1>
+            <p>Cardiovascular Disease Risk Assessment Tools</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="switchTab('score2')">SCORE2</button>
+            <button class="tab-button" onclick="switchTab('prevent')">PREVENT</button>
+        </div>
+
+        <div class="content">
+            <!-- SCORE2 Calculator -->
+            <div id="score2" class="tab-content active">
+                <div class="info-box">
+                    <strong>ℹ️ Systematic Coronary Risk Evaluation 2 (SCORE2)</strong><br>
+                    Predicts 10-year CVD risk in European patients aged 40-69 without prior CVD or diabetes.
+                </div>
+
+                <form id="score2Form">
+                    <div class="calculator-section">
+                        <div class="section-title">Patient Information</div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label>Sex *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="score2Sex1" name="score2_sex" value="male" required>
+                                        <label for="score2Sex1">Male</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="score2Sex2" name="score2_sex" value="female" required>
+                                        <label for="score2Sex2">Female</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="score2Age">Age (40-69 years) *</label>
+                                <input type="number" id="score2Age" name="score2_age" min="40" max="69" required
+                                    placeholder="e.g., 55">
+                                <span class="hint">Norm: 40-69 years</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label>Smoking Status *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="score2Smoke1" name="score2_smoking" value="other"
+                                            required>
+                                        <label for="score2Smoke1">Non-smoker</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="score2Smoke2" name="score2_smoking" value="current"
+                                            required>
+                                        <label for="score2Smoke2">Current Smoker</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="score2SBP">Systolic Blood Pressure (SBP) *</label>
+                                <input type="number" id="score2SBP" name="score2_sbp" min="80" max="220" required
+                                    placeholder="e.g., 140">
+                                <span class="hint">Norm: 100-120 mm Hg</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label for="score2Chol">Total Cholesterol *</label>
+                                <input type="number" id="score2Chol" name="score2_chol" min="100" max="400" required
+                                    placeholder="e.g., 220">
+                                <span class="hint">Norm: 150-200 mg/dL</span>
+                            </div>
+                            <div class="field">
+                                <label for="score2HDL">HDL Cholesterol *</label>
+                                <input type="number" id="score2HDL" name="score2_hdl" min="10" max="150" required
+                                    placeholder="e.g., 45">
+                                <span class="hint">Norm: 60-155 mg/dL</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label for="score2Region">Risk Region *</label>
+                                <select id="score2Region" name="score2_region" required>
+                                    <option value="">- Select Risk Region -</option>
+                                    <option value="low">Low Risk</option>
+                                    <option value="moderate">Moderate Risk</option>
+                                    <option value="high">High Risk</option>
+                                    <option value="very_high">Very High Risk</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="error-box" id="score2Error"></div>
+                    <div class="result-box" id="score2Result"></div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-calculate" onclick="calculateScore2()">Calculate Risk</button>
+                        <button type="button" class="btn-reset" onclick="resetScore2()">Clear Form</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- PREVENT Calculator -->
+            <div id="prevent" class="tab-content">
+                <div class="info-box">
+                    <strong>ℹ️ Predicting Risk of Cardiovascular Disease EVENTs (PREVENT)</strong><br>
+                    Predicts 10- and 30-year risk of CVD and CVD subtypes in US-based patients aged 30-79 without known
+                    CVD.
+                </div>
+
+                <form id="preventForm">
+                    <div class="calculator-section">
+                        <div class="section-title">Patient Information</div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label for="preventModel">Model Type *</label>
+                                <select id="preventModel" name="prevent_model" required>
+                                    <option value="">- Select Model -</option>
+                                    <option value="base">Base</option>
+                                    <option value="uacr">uACR</option>
+                                    <option value="hba1c">HbA1c</option>
+                                    <option value="sdi">SDI</option>
+                                    <option value="full">Full</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>Sex *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="preventSex1" name="prevent_sex" value="female" required>
+                                        <label for="preventSex1">Female</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="preventSex2" name="prevent_sex" value="male" required>
+                                        <label for="preventSex2">Male</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label for="preventAge">Age (30-79 years) *</label>
+                                <input type="number" id="preventAge" name="prevent_age" min="30" max="79" required
+                                    placeholder="e.g., 55">
+                                <span class="hint">Range: 30-79 years</span>
+                            </div>
+                            <div class="field">
+                                <label for="preventChol">Total Cholesterol *</label>
+                                <input type="number" id="preventChol" name="prevent_chol" min="100" max="400" required
+                                    placeholder="e.g., 220">
+                                <span class="hint">Norm: 150-200 mg/dL</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label for="preventHDL">HDL Cholesterol *</label>
+                                <input type="number" id="preventHDL" name="prevent_hdl" min="10" max="150" required
+                                    placeholder="e.g., 45">
+                                <span class="hint">Norm: 20-60 mg/dL</span>
+                            </div>
+                            <div class="field">
+                                <label for="preventSBP">Systolic Blood Pressure (SBP) *</label>
+                                <input type="number" id="preventSBP" name="prevent_sbp" min="80" max="220" required
+                                    placeholder="e.g., 140">
+                                <span class="hint">Norm: 100-120 mm Hg</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label>Diabetes *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="preventDiab1" name="prevent_diabetes" value="no"
+                                            required>
+                                        <label for="preventDiab1">No</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="preventDiab2" name="prevent_diabetes" value="yes"
+                                            required>
+                                        <label for="preventDiab2">Yes</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label>Current Smoker *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="preventSmoke1" name="prevent_smoker" value="no"
+                                            required>
+                                        <label for="preventSmoke1">No</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="preventSmoke2" name="prevent_smoker" value="yes"
+                                            required>
+                                        <label for="preventSmoke2">Yes</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label for="preventEGFR">eGFR (Estimated GFR) *</label>
+                                <input type="number" id="preventEGFR" name="prevent_egfr" min="10" max="200" required
+                                    placeholder="e.g., 90">
+                                <span class="hint">Norm: 90-120 mL/min/1.73 m²</span>
+                            </div>
+                            <div class="field">
+                                <label>Using Anti-Hypertensive Medication *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="preventMed1" name="prevent_meds" value="no" required>
+                                        <label for="preventMed1">No</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="preventMed2" name="prevent_meds" value="yes" required>
+                                        <label for="preventMed2">Yes</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label>Using Statins *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="preventStatins1" name="prevent_statins" value="no"
+                                            required>
+                                        <label for="preventStatins1">No</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="preventStatins2" name="prevent_statins" value="yes"
+                                            required>
+                                        <label for="preventStatins2">Yes</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="preventBMI">BMI (Body Mass Index) *</label>
+                                <input type="number" id="preventBMI" name="prevent_bmi" min="10" max="60" step="0.1"
+                                    required placeholder="e.g., 25">
+                                <span class="hint">Norm: 20-25 kg/m²</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="error-box" id="preventError"></div>
+                    <div class="result-box" id="preventResult"></div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-calculate" onclick="calculatePrevent()">Calculate Risk</button>
+                        <button type="button" class="btn-reset" onclick="resetPrevent()">Clear Form</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="index.js"></script>
+</body>
+
+</html>

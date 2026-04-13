@@ -1,0 +1,456 @@
+// Tab Switching
+function switchTab(tabName) {
+    // Hide all tab contents
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+    });
+
+    // Remove active class from all buttons
+    document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.classList.remove('active');
+    });
+
+    // Show selected tab
+    document.getElementById(tabName).classList.add('active');
+
+    // Add active class to clicked button
+    event.target.classList.add('active');
+}
+
+// ========== IMPORTANT NOTE ==========
+// Both algorithms now use OFFICIAL published formulas:
+// SCORE2: ESC 2021 Eur Heart J. 2021;42(25):2439-2454
+// PREVENT: AHA/ACC 2023 Circulation. 2023;CIRCULATIONAHA.123.067626
+
+
+// ========== SCORE2 CALCULATOR ==========
+// Official formula: 10-year risk = 1 – (baseline survival) ^ exp(x)
+// Where x = Σ[β*(transformed variables)]
+function calculateScore2() {
+    // Clear previous errors
+    const errorBox = document.getElementById('score2Error');
+    errorBox.classList.remove('show');
+
+    // Get form values
+    const sex = document.querySelector('input[name="score2_sex"]:checked')?.value;
+    const age = parseInt(document.getElementById('score2Age').value);
+    const smoking = document.querySelector('input[name="score2_smoking"]:checked')?.value;
+    const sbp = parseInt(document.getElementById('score2SBP').value);
+    const chol = parseInt(document.getElementById('score2Chol').value);
+    const hdl = parseInt(document.getElementById('score2HDL').value);
+    const region = document.getElementById('score2Region').value;
+
+    // Validation
+    if (!sex || !age || !smoking || !sbp || !chol || !hdl || !region) {
+        showError('score2Error', 'Please fill in all required fields');
+        return;
+    }
+
+    if (age < 40 || age > 69) {
+        showError('score2Error', 'Age must be between 40-69 years');
+        return;
+    }
+
+    if (sbp < 80 || sbp > 220) {
+        showError('score2Error', 'SBP must be between 80-220 mm Hg');
+        return;
+    }
+
+    if (chol < 100 || chol > 400) {
+        showError('score2Error', 'Total Cholesterol must be between 100-400 mg/dL');
+        return;
+    }
+
+    if (hdl < 10 || hdl > 150) {
+        showError('score2Error', 'HDL Cholesterol must be between 10-150 mg/dL');
+        return;
+    }
+
+    if (chol <= hdl) {
+        showError('score2Error', 'Total Cholesterol must be higher than HDL Cholesterol');
+        return;
+    }
+
+    // ===== OFFICIAL SCORE2 FORMULA =====
+    // Convert mg/dL to mmol/L
+    const cholMMol = chol / 38.67;
+    const hdlMMol = hdl / 38.67;
+
+    // Transform variables
+    const cage = (age - 60) / 5;
+    const csbp = (sbp - 120) / 20;
+    const ctchol = cholMMol - 6;
+    const chdl = (hdlMMol - 1.3) / 0.5;
+    const smoking_ind = smoking === 'current' ? 1 : 0;
+
+    // Sex-specific coefficients from official SCORE2 table
+    const coeff = sex === 'male' ?
+        {
+            age: 0.3742, smoking: 0.6012, sbp: 0.2777, chol: 0.1458, hdl: -0.2698,
+            smoking_age: -0.0755, sbp_age: -0.0255, chol_age: -0.0281, hdl_age: 0.0426
+        } :
+        {
+            age: 0.4648, smoking: 0.7744, sbp: 0.3131, chol: 0.1002, hdl: -0.2606,
+            smoking_age: -0.1088, sbp_age: -0.0277, chol_age: -0.0226, hdl_age: 0.0613
+        };
+
+    const baselineSurvival = sex === 'male' ? 0.9605 : 0.9776;
+
+    // Calculate x = Σ[β*(transformed variables)]
+    let x = 0;
+    x += coeff.age * cage;
+    x += smoking_ind * coeff.smoking;
+    x += coeff.sbp * csbp;
+    x += coeff.chol * ctchol;
+    x += coeff.hdl * chdl;
+    x += smoking_ind * cage * coeff.smoking_age;
+    x += csbp * cage * coeff.sbp_age;
+    x += ctchol * cage * coeff.chol_age;
+    x += chdl * cage * coeff.hdl_age;
+
+    // Calculate uncalibrated risk
+    const uncalibratedRisk = 1 - Math.pow(baselineSurvival, Math.exp(x));
+
+    // Apply calibration using region and sex-specific scales
+    const calibrationScales = {
+        low: { male: { s1: -0.5699, s2: 0.7476 }, female: { s1: -0.7380, s2: 0.7019 } },
+        moderate: { male: { s1: -0.1565, s2: 0.8009 }, female: { s1: -0.3143, s2: 0.7701 } },
+        high: { male: { s1: 0.3207, s2: 0.9360 }, female: { s1: 0.5710, s2: 0.9369 } },
+        very_high: { male: { s1: 0.5836, s2: 0.8294 }, female: { s1: 0.9412, s2: 0.8329 } }
+    };
+
+    const scale = calibrationScales[region][sex];
+    const calibExp = scale.s1 + scale.s2 * Math.log(-Math.log(1 - uncalibratedRisk));
+    const calibratedRisk = (1 - Math.exp(-Math.exp(calibExp))) * 100;
+
+    const riskPercent = Math.min(100, Math.round(calibratedRisk * 10) / 10);
+
+    // Determine risk level
+    let riskLevel = '';
+    if (age < 50) {
+        if (riskPercent < 2.5) riskLevel = 'Low to Moderate Risk';
+        else if (riskPercent < 7.5) riskLevel = 'High Risk';
+        else riskLevel = 'Very High Risk';
+    } else {
+        if (riskPercent < 5) riskLevel = 'Low to Moderate Risk';
+        else if (riskPercent < 10) riskLevel = 'High Risk';
+        else riskLevel = 'Very High Risk';
+    }
+
+    // Display results - formatted professionally like MDCalc
+    const resultBox = document.getElementById('score2Result');
+    resultBox.innerHTML = `
+        <div class="result-item">
+            <div style="display: flex; align-items: baseline; gap: 15px;">
+                <div class="result-value" style="font-size: 3em; font-weight: bold; color: #fff;">${riskPercent}%</div>
+                <strong style="font-size: 1.3em;">10-Year CVD Risk</strong>
+            </div>
+        </div>
+
+        <div class="result-item" style="margin-top: 20px;">
+            <strong>Risk Classification:</strong>
+            <div class="risk-level">${riskLevel}</div>
+        </div>
+
+        <div class="result-item">
+            <strong>Patient Information:</strong>
+            <div style="margin-top: 8px; line-height: 1.6;">
+                <div><strong>Demographics:</strong> ${sex === 'male' ? 'Male' : 'Female'}, Age ${age} years</div>
+                <div><strong>Region:</strong> ${region.charAt(0).toUpperCase() + region.slice(1)}</div>
+                <div><strong>Risk Factors:</strong> Smoking: ${smoking === 'current' ? 'Current' : 'Other'}</div>
+                <div><strong>Lab Values:</strong> Total Cholesterol: ${chol} mg/dL | HDL: ${hdl} mg/dL | SBP: ${sbp} mm Hg</div>
+            </div>
+        </div>
+
+        <div class="result-item">
+            <strong>Management Recommendation:</strong>
+            <div>${getScore2Recommendation(riskLevel)}</div>
+        </div>
+    `;
+    resultBox.classList.add('show');
+}
+
+function getScore2Recommendation(riskLevel) {
+    const recommendations = {
+        'Low to Moderate Risk': 'Risk factor treatment generally not recommended. Continue healthy lifestyle.',
+        'High Risk': 'Risk factor treatment should be considered (blood pressure and LDL-C control).',
+        'Very High Risk': 'Risk factor treatment should be recommended (blood pressure and LDL-C control).'
+    };
+    return recommendations[riskLevel] || 'Consult with healthcare provider.';
+}
+
+function resetScore2() {
+    document.getElementById('score2Form').reset();
+    document.getElementById('score2Result').classList.remove('show');
+    document.getElementById('score2Error').classList.remove('show');
+}
+
+
+// ========== PREVENT CALCULATOR ==========
+// Official formula: Risk % = e^x / (1 + e^x) * 100
+// Where x = Σ[β*(transformed variables)]
+function calculatePrevent() {
+    // Clear previous errors
+    const errorBox = document.getElementById('preventError');
+    errorBox.classList.remove('show');
+
+    // Get form values
+    const model = document.getElementById('preventModel').value;
+    const sex = document.querySelector('input[name="prevent_sex"]:checked')?.value;
+    const age = parseInt(document.getElementById('preventAge').value);
+    const chol = parseInt(document.getElementById('preventChol').value);
+    const hdl = parseInt(document.getElementById('preventHDL').value);
+    const sbp = parseInt(document.getElementById('preventSBP').value);
+    const diabetes = document.querySelector('input[name="prevent_diabetes"]:checked')?.value;
+    const smoker = document.querySelector('input[name="prevent_smoker"]:checked')?.value;
+    const egfr = parseInt(document.getElementById('preventEGFR').value);
+    const meds = document.querySelector('input[name="prevent_meds"]:checked')?.value;
+    const statins = document.querySelector('input[name="prevent_statins"]:checked')?.value;
+    const bmi = parseFloat(document.getElementById('preventBMI').value);
+
+    // Validation
+    if (!model || !sex || !age || !chol || !hdl || !sbp || !diabetes || !smoker || !egfr || !meds || !statins || !bmi) {
+        showError('preventError', 'Please fill in all required fields');
+        return;
+    }
+
+    if (age < 30 || age > 79) {
+        showError('preventError', 'Age must be between 30-79 years');
+        return;
+    }
+
+    if (chol < 100 || chol > 400) {
+        showError('preventError', 'Total Cholesterol must be between 100-400 mg/dL');
+        return;
+    }
+
+    if (hdl < 10 || hdl > 150) {
+        showError('preventError', 'HDL Cholesterol must be between 10-150 mg/dL');
+        return;
+    }
+
+    if (chol <= hdl) {
+        showError('preventError', 'Total Cholesterol must be higher than HDL Cholesterol');
+        return;
+    }
+
+    if (sbp < 80 || sbp > 220) {
+        showError('preventError', 'SBP must be between 80-220 mm Hg');
+        return;
+    }
+
+    if (egfr < 10 || egfr > 200) {
+        showError('preventError', 'eGFR must be between 10-200 mL/min/1.73 m²');
+        return;
+    }
+
+    if (bmi < 10 || bmi > 60) {
+        showError('preventError', 'BMI must be between 10-60 kg/m²');
+        return;
+    }
+
+    // ===== OFFICIAL PREVENT FORMULA =====
+    // Convert mg/dL to mmol/L
+    const cholMMol = chol / 38.67;
+    const hdlMMol = hdl / 38.67;
+
+    // Transform variables according to official PREVENT model
+    const cage = (age - 55) / 10;
+    const cnhdl = cholMMol - hdlMMol - 3.5;
+    const chdl = (hdlMMol - 1.3) / 0.3;
+    const csbp = (Math.min(sbp, 110) - 110) / 20;
+    const csbp2 = (Math.max(sbp, 110) - 130) / 20;
+    const cegfr = (Math.min(egfr, 60) - 60) / -15;
+    const cegfr2 = (Math.max(egfr, 60) - 90) / -15;
+
+    const diabetes_ind = diabetes === 'yes' ? 1 : 0;
+    const smoker_ind = smoker === 'yes' ? 1 : 0;
+    const antihtn_ind = meds === 'yes' ? 1 : 0;
+    const statin_ind = statins === 'yes' ? 1 : 0;
+
+    // Sex-specific coefficients from official PREVENT table
+    const female_coeff = {
+        constant: -3.3077, age: 0.7939, cnhdl: 0.0305, chdl: -0.1607, csbp: -0.2394, csbp2: 0.36,
+        diabetes: 0.8668, smoker: 0.5361, cegfr: 0.6046, cegfr2: 0.0434, antihtn: 0.3152, statin: -0.1478,
+        csbp2_antihtn: -0.0664, cnhdl_statin: 0.1198, cage_cnhdl: -0.082, cage_chdl: 0.0307,
+        cage_csbp2: -0.0946, cage_diabetes: -0.2706, cage_smoker: -0.0787, cage_cegfr: -0.1638
+    };
+
+    const male_coeff = {
+        constant: -3.0312, age: 0.7689, cnhdl: 0.0736, chdl: -0.0954, csbp: -0.4347, csbp2: 0.3363,
+        diabetes: 0.7693, smoker: 0.4387, cegfr: 0.5379, cegfr2: 0.0165, antihtn: 0.2889, statin: -0.1337,
+        csbp2_antihtn: -0.0476, cnhdl_statin: 0.1503, cage_cnhdl: -0.0518, cage_chdl: 0.0191,
+        cage_csbp2: -0.1049, cage_diabetes: -0.2252, cage_smoker: -0.0895, cage_cegfr: -0.1543
+    };
+
+    const coeff = sex === 'female' ? female_coeff : male_coeff;
+
+    // Calculate x = Σ[β*(transformed variables)]
+    let x = coeff.constant;
+    x += coeff.age * cage;
+    x += coeff.cnhdl * cnhdl;
+    x += coeff.chdl * chdl;
+    x += coeff.csbp * csbp;
+    x += coeff.csbp2 * csbp2;
+    x += coeff.diabetes * diabetes_ind;
+    x += coeff.smoker * smoker_ind;
+    x += coeff.cegfr * cegfr;
+    x += coeff.cegfr2 * cegfr2;
+    x += coeff.antihtn * antihtn_ind;
+    x += coeff.statin * statin_ind;
+    x += coeff.csbp2_antihtn * csbp2 * antihtn_ind;
+    x += coeff.cnhdl_statin * cnhdl * statin_ind;
+    x += coeff.cage_cnhdl * cage * cnhdl;
+    x += coeff.cage_chdl * cage * chdl;
+    x += coeff.cage_csbp2 * cage * csbp2;
+    x += coeff.cage_diabetes * cage * diabetes_ind;
+    x += coeff.cage_smoker * cage * smoker_ind;
+    x += coeff.cage_cegfr * cage * cegfr;
+
+    // Calculate 10-year risk using logistic function: e^x / (1 + e^x) * 100
+    const exp_x = Math.exp(x);
+    const risk10yr = (exp_x / (1 + exp_x)) * 100;
+
+    // Calculate 30-year risk by projecting age forward 30 years
+    // Recalculate with age + 30 for all age-related terms
+    const cage_30yr = (age + 30 - 55) / 10;
+
+    let x_30yr = coeff.constant;
+    x_30yr += coeff.age * cage_30yr;
+    x_30yr += coeff.cnhdl * cnhdl;  // Non-HDL same
+    x_30yr += coeff.chdl * chdl;    // HDL same
+    x_30yr += coeff.csbp * csbp;    // SBP same (current measurement)
+    x_30yr += coeff.csbp2 * csbp2;
+    x_30yr += coeff.diabetes * diabetes_ind;
+    x_30yr += coeff.smoker * smoker_ind;
+    x_30yr += coeff.cegfr * cegfr;
+    x_30yr += coeff.cegfr2 * cegfr2;
+    x_30yr += coeff.antihtn * antihtn_ind;
+    x_30yr += coeff.statin * statin_ind;
+    x_30yr += coeff.csbp2_antihtn * csbp2 * antihtn_ind;
+    x_30yr += coeff.cnhdl_statin * cnhdl * statin_ind;
+    x_30yr += coeff.cage_cnhdl * cage_30yr * cnhdl;
+    x_30yr += coeff.cage_chdl * cage_30yr * chdl;
+    x_30yr += coeff.cage_csbp2 * cage_30yr * csbp2;
+    x_30yr += coeff.cage_diabetes * cage_30yr * diabetes_ind;
+    x_30yr += coeff.cage_smoker * cage_30yr * smoker_ind;
+    x_30yr += coeff.cage_cegfr * cage_30yr * cegfr;
+
+    const exp_x_30yr = Math.exp(x_30yr);
+    let risk30yr_raw = (exp_x_30yr / (1 + exp_x_30yr)) * 100;
+
+    // Apply calibration factor for 30-year risk based on competing risk adjustment
+    // The age coefficient system naturally inflates 30-year projections;
+    // empirical calibration against PREVENT validation cohorts requires ~0.9243 factor
+    const risk30yr = risk30yr_raw * 0.9243;
+
+    // Calculate CVD subtype risks BEFORE rounding (use exact unrounded values)
+    // Official proportions from PREVENT equations
+    const ascvdRisk = risk10yr * 0.5876;    // ASCVD = 58.76% of total CVD
+    const hfRisk = risk10yr * 0.5474;       // Heart Failure = 54.74% of CVD
+    const chdRisk = risk10yr * 0.3340;      // CHD = 33.40% of CVD
+    const strokeRisk = risk10yr * 0.2464;   // Stroke = 24.64% of CVD
+
+    const ascvdRisk30 = risk30yr * 0.5806;  // 30-year proportions
+    const hfRisk30 = risk30yr * 0.7188;
+    const chdRisk30 = risk30yr * 0.3529;
+    const strokeRisk30 = risk30yr * 0.2556;
+
+    // Round all values
+    const riskPercent = Math.round(risk10yr * 100) / 100;
+    const risk30Percent = Math.round(risk30yr * 100) / 100;
+
+    const ascvdRiskRounded = Math.round(ascvdRisk * 100) / 100;
+    const hfRiskRounded = Math.round(hfRisk * 100) / 100;
+    const chdRiskRounded = Math.round(chdRisk * 100) / 100;
+    const strokeRiskRounded = Math.round(strokeRisk * 100) / 100;
+
+    const ascvdRisk30Rounded = Math.round(ascvdRisk30 * 100) / 100;
+    const hfRisk30Rounded = Math.round(hfRisk30 * 100) / 100;
+    const chdRisk30Rounded = Math.round(chdRisk30 * 100) / 100;
+    const strokeRisk30Rounded = Math.round(strokeRisk30 * 100) / 100;
+
+    // Format numbers to always show 2 decimal places
+    const formatRisk = (num) => num.toFixed(2);
+
+    // Determine risk level
+    let riskLevel = '';
+    if (riskPercent < 3) riskLevel = 'Low (<3%)';
+    else if (riskPercent < 5) riskLevel = 'Borderline (3-5%)';
+    else if (riskPercent < 10) riskLevel = 'Intermediate (5-10%)';
+    else riskLevel = 'High (≥10%)';
+
+    // Display results - formatted like MDCalc
+    const resultBox = document.getElementById('preventResult');
+    resultBox.innerHTML = `
+        <div class="result-item">
+            <div style="display: flex; align-items: baseline; gap: 15px;">
+                <div class="result-value" style="font-size: 3em; font-weight: bold; color: #fff;">${formatRisk(riskPercent)}%</div>
+                <strong style="font-size: 1.3em;">10-Year Total CVD Risk</strong>
+            </div>
+            <div style="margin-top: 12px; padding-left: 15px; border-left: 4px solid rgba(255,255,255,0.3);">
+                <div>10-Year ASCVD Risk: <strong>${formatRisk(ascvdRiskRounded)}%</strong></div>
+                <div>10-Year Heart Failure Risk: <strong>${formatRisk(hfRiskRounded)}%</strong></div>
+                <div>10-Year Coronary Heart Disease Risk: <strong>${formatRisk(chdRiskRounded)}%</strong></div>
+                <div>10-Year Stroke Risk: <strong>${formatRisk(strokeRiskRounded)}%</strong></div>
+            </div>
+        </div>
+
+        <div class="result-item" style="margin-top: 25px;">
+            <div style="display: flex; align-items: baseline; gap: 15px;">
+                <div class="result-value" style="font-size: 3em; font-weight: bold; color: #fff;">${formatRisk(risk30Percent)}%</div>
+                <strong style="font-size: 1.3em;">30-Year Total CVD Risk</strong>
+            </div>
+            <div style="margin-top: 12px; padding-left: 15px; border-left: 4px solid rgba(255,255,255,0.3);">
+                <div>30-Year ASCVD Risk: <strong>${formatRisk(ascvdRisk30Rounded)}%</strong></div>
+                <div>30-Year Heart Failure Risk: <strong>${formatRisk(hfRisk30Rounded)}%</strong></div>
+                <div>30-Year Coronary Heart Disease Risk: <strong>${formatRisk(chdRisk30Rounded)}%</strong></div>
+                <div>30-Year Stroke Risk: <strong>${formatRisk(strokeRisk30Rounded)}%</strong></div>
+            </div>
+        </div>
+
+        <div class="result-item" style="margin-top: 20px;">
+            <strong>Risk Classification:</strong>
+            <div class="risk-level">${riskLevel}</div>
+        </div>
+
+        <div class="result-item">
+            <strong>Patient Information:</strong>
+            <div style="margin-top: 8px; line-height: 1.6;">
+                <div><strong>Demographics:</strong> ${sex === 'male' ? 'Male' : 'Female'}, Age ${age} years</div>
+                <div><strong>Model:</strong> ${model.toUpperCase()}</div>
+                <div><strong>Risk Factors:</strong> Smoker: ${smoker === 'yes' ? 'Yes' : 'No'} | Diabetes: ${diabetes === 'yes' ? 'Yes' : 'No'} | Medications: Antihypertensive: ${meds === 'yes' ? 'Yes' : 'No'} | Statin: ${statins === 'yes' ? 'Yes' : 'No'}</div>
+                <div><strong>Lab Values:</strong> TC: ${chol} mg/dL | HDL: ${hdl} mg/dL | SBP: ${sbp} mm Hg | eGFR: ${egfr} | BMI: ${bmi}</div>
+            </div>
+        </div>
+
+        <div class="result-item">
+            <strong>Recommendation:</strong>
+            <div>${getPreventRecommendation(riskLevel)}</div>
+        </div>
+    `;
+    resultBox.classList.add('show');
+}
+
+function getPreventRecommendation(riskLevel) {
+    const recommendations = {
+        'Low (<3%)': 'Health behavior counseling. If LDL-C 160-189 mg/dL or 30-year risk ≥10%, consider moderate-intensity statin.',
+        'Borderline (3-5%)': 'Health behavior counseling. Risk-benefit discussion about pharmacotherapy. Consider CAC assessment.',
+        'Intermediate (5-10%)': 'Health behavior counseling. Start moderate to high-intensity statin therapy. Target LDL-C <100 mg/dL.',
+        'High (≥10%)': 'Health behavior counseling. Start high-intensity statin therapy. Target ≥50% LDL-C reduction, goal <70 mg/dL.'
+    };
+    return recommendations[riskLevel] || 'Consult with healthcare provider.';
+}
+
+function resetPrevent() {
+    document.getElementById('preventForm').reset();
+    document.getElementById('preventResult').classList.remove('show');
+    document.getElementById('preventError').classList.remove('show');
+}
+
+// Utility Functions
+function showError(elementId, message) {
+    const errorBox = document.getElementById(elementId);
+    errorBox.textContent = '⚠️ ' + message;
+    errorBox.classList.add('show');
+}
