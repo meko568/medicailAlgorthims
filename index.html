@@ -19,6 +19,7 @@
         <div class="tabs">
             <button class="tab-button active" onclick="switchTab('score2')">SCORE2</button>
             <button class="tab-button" onclick="switchTab('prevent')">PREVENT</button>
+            <button class="tab-button" onclick="switchTab('hasbled')">HAS-BLED</button>
         </div>
 
         <div class="content">
@@ -273,6 +274,120 @@
                     <div class="button-group">
                         <button type="button" class="btn-calculate" onclick="calculatePrevent()">Calculate Risk</button>
                         <button type="button" class="btn-reset" onclick="resetPrevent()">Clear Form</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- HAS-BLED Calculator -->
+            <div id="hasbled" class="tab-content">
+                <div class="info-box">
+                    <strong>ℹ️ HAS-BLED Score for Major Bleeding Risk</strong><br>
+                    Estimates 1-year risk of major bleeding in patients on anticoagulation for atrial fibrillation.
+                </div>
+
+                <form id="hasbledForm">
+                    <div class="calculator-section">
+                        <div class="section-title">Bleeding Risk Factors</div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label style="display: flex; justify-content: space-between;">
+                                    <span>Hypertension (Uncontrolled, SBP >160 mmHg)</span>
+                                    <div class="radio-group" style="width: auto;">
+                                        <input type="radio" name="hypertension" value="no" required> <span>No</span>
+                                        <input type="radio" name="hypertension" value="yes" required> <span>Yes</span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="field">
+                                <label style="display: flex; justify-content: space-between;">
+                                    <span>Renal Disease (Dialysis, transplant, Cr >2.26)</span>
+                                    <div class="radio-group" style="width: auto;">
+                                        <input type="radio" name="renal" value="no" required> <span>No</span>
+                                        <input type="radio" name="renal" value="yes" required> <span>Yes</span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="field">
+                                <label style="display: flex; justify-content: space-between;">
+                                    <span>Liver Disease (Cirrhosis or elevated markers)</span>
+                                    <div class="radio-group" style="width: auto;">
+                                        <input type="radio" name="liver" value="no" required> <span>No</span>
+                                        <input type="radio" name="liver" value="yes" required> <span>Yes</span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="field">
+                                <label style="display: flex; justify-content: space-between;">
+                                    <span>Stroke History</span>
+                                    <div class="radio-group" style="width: auto;">
+                                        <input type="radio" name="stroke" value="no" required> <span>No</span>
+                                        <input type="radio" name="stroke" value="yes" required> <span>Yes</span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="field">
+                                <label style="display: flex; justify-content: space-between;">
+                                    <span>Prior Major Bleeding or Predisposition</span>
+                                    <div class="radio-group" style="width: auto;">
+                                        <input type="radio" name="bleeding" value="no" required> <span>No</span>
+                                        <input type="radio" name="bleeding" value="yes" required> <span>Yes</span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="field">
+                                <label style="display: flex; justify-content: space-between;">
+                                    <span>Labile INR (Time in range <60%)< /span>
+                                            <div class="radio-group" style="width: auto;">
+                                                <input type="radio" name="inr" value="no" required> <span>No</span>
+                                                <input type="radio" name="inr" value="yes" required> <span>Yes</span>
+                                            </div>
+                                </label>
+                            </div>
+
+                            <div class="field">
+                                <label style="display: flex; justify-content: space-between;">
+                                    <span>Age >65 Years</span>
+                                    <div class="radio-group" style="width: auto;">
+                                        <input type="radio" name="age" value="no" required> <span>No</span>
+                                        <input type="radio" name="age" value="yes" required> <span>Yes</span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="field">
+                                <label style="display: flex; justify-content: space-between;">
+                                    <span>Drugs (Aspirin, Clopidogrel, NSAIDs)</span>
+                                    <div class="radio-group" style="width: auto;">
+                                        <input type="radio" name="drugs" value="no" required> <span>No</span>
+                                        <input type="radio" name="drugs" value="yes" required> <span>Yes</span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div class="field">
+                                <label style="display: flex; justify-content: space-between;">
+                                    <span>Alcohol Use (≥8 drinks/week)</span>
+                                    <div class="radio-group" style="width: auto;">
+                                        <input type="radio" name="alcohol" value="no" required> <span>No</span>
+                                        <input type="radio" name="alcohol" value="yes" required> <span>Yes</span>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="error-box" id="hasbledError"></div>
+                    <div class="result-box" id="hasbledResult"></div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-calculate" onclick="calculateHasbled()">Calculate Risk</button>
+                        <button type="button" class="btn-reset" onclick="resetHasbled()">Clear Form</button>
                     </div>
                 </form>
             </div>

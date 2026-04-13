@@ -454,3 +454,148 @@ function showError(elementId, message) {
     errorBox.textContent = '⚠️ ' + message;
     errorBox.classList.add('show');
 }
+
+// ========== HAS-BLED CALCULATOR ==========
+// Bleeding risk score for patients on anticoagulation
+function calculateHasbled() {
+    // Clear previous errors
+    const errorBox = document.getElementById('hasbledError');
+    errorBox.classList.remove('show');
+
+    // Get form values
+    const hypertension = document.querySelector('input[name="hypertension"]:checked')?.value;
+    const renal = document.querySelector('input[name="renal"]:checked')?.value;
+    const liver = document.querySelector('input[name="liver"]:checked')?.value;
+    const stroke = document.querySelector('input[name="stroke"]:checked')?.value;
+    const bleeding = document.querySelector('input[name="bleeding"]:checked')?.value;
+    const inr = document.querySelector('input[name="inr"]:checked')?.value;
+    const age = document.querySelector('input[name="age"]:checked')?.value;
+    const drugs = document.querySelector('input[name="drugs"]:checked')?.value;
+    const alcohol = document.querySelector('input[name="alcohol"]:checked')?.value;
+
+    // Validation
+    if (!hypertension || !renal || !liver || !stroke || !bleeding || !inr || !age || !drugs || !alcohol) {
+        showError('hasbledError', 'Please answer all questions');
+        return;
+    }
+
+    // Calculate HAS-BLED score (1 point for each "yes")
+    let score = 0;
+    if (hypertension === 'yes') score++;
+    if (renal === 'yes') score++;
+    if (liver === 'yes') score++;
+    if (stroke === 'yes') score++;
+    if (bleeding === 'yes') score++;
+    if (inr === 'yes') score++;
+    if (age === 'yes') score++;
+    if (drugs === 'yes') score++;
+    if (alcohol === 'yes') score++;
+
+    // Determine risk category and bleeding risk percentage
+    let riskCategory = '';
+    let bleedingRisk = '';
+    let recommendation = '';
+
+    switch (score) {
+        case 0:
+            riskCategory = 'Low';
+            bleedingRisk = '0.9%';
+            recommendation = 'Anticoagulation should be considered (~1 bleed per 100 patient-years)';
+            break;
+        case 1:
+            riskCategory = 'Moderate';
+            bleedingRisk = '3.4%';
+            recommendation = 'Anticoagulation can be considered (~1 bleed per 100 patient-years)';
+            break;
+        case 2:
+            riskCategory = 'Moderate';
+            bleedingRisk = '4.1%';
+            recommendation = 'Anticoagulation can be considered (~1.88 bleeds per 100 patient-years)';
+            break;
+        case 3:
+            riskCategory = 'High';
+            bleedingRisk = '5.8%';
+            recommendation = 'Consider alternatives to anticoagulation (~3.72 bleeds per 100 patient-years)';
+            break;
+        case 4:
+            riskCategory = 'High';
+            bleedingRisk = '8.9%';
+            recommendation = 'Consider alternatives to anticoagulation (~8.7 bleeds per 100 patient-years)';
+            break;
+        case 5:
+            riskCategory = 'Very High';
+            bleedingRisk = '9.1%';
+            recommendation = 'High risk of major bleeding - weigh anticoagulation benefits vs risks carefully (~12.5 bleeds per 100 patient-years)';
+            break;
+        default:
+            if (score > 5) {
+                riskCategory = 'Very High';
+                bleedingRisk = '>10%';
+                recommendation = 'Very high risk of major bleeding - careful patient selection required (~>10 bleeds per 100 patient-years estimated)';
+            }
+    }
+
+    // Display results
+    const resultBox = document.getElementById('hasbledResult');
+    resultBox.innerHTML = `
+        <div class="result-item">
+            <div style="display: flex; align-items: baseline; gap: 15px;">
+                <div class="result-value" style="font-size: 3em; font-weight: bold; color: #fff;">${score}</div>
+                <strong style="font-size: 1.3em;">HAS-BLED Score</strong>
+            </div>
+            <div style="margin-top: 12px; padding-left: 15px; border-left: 4px solid rgba(255,255,255,0.3);">
+                <div>1-Year Major Bleeding Risk: <strong>${bleedingRisk}</strong></div>
+                <div>Risk Category: <strong>${riskCategory}</strong></div>
+            </div>
+        </div>
+
+        <div class="result-item" style="margin-top: 20px;">
+            <strong>Risk Classification:</strong>
+            <div class="risk-level" style="background: ${getRiskColor(riskCategory)};">${riskCategory} Risk</div>
+        </div>
+
+        <div class="result-item">
+            <strong>Clinical Recommendation:</strong>
+            <div style="margin-top: 8px; line-height: 1.6; font-size: 0.95em;">
+                ${recommendation}
+            </div>
+        </div>
+
+        <div class="result-item">
+            <strong>Risk Factors Present:</strong>
+            <div style="margin-top: 8px; line-height: 1.8;">
+                <div>Hypertension: ${hypertension === 'yes' ? '✓ Yes' : '✗ No'}</div>
+                <div>Renal Disease: ${renal === 'yes' ? '✓ Yes' : '✗ No'}</div>
+                <div>Liver Disease: ${liver === 'yes' ? '✓ Yes' : '✗ No'}</div>
+                <div>Stroke History: ${stroke === 'yes' ? '✓ Yes' : '✗ No'}</div>
+                <div>Prior Bleeding: ${bleeding === 'yes' ? '✓ Yes' : '✗ No'}</div>
+                <div>Labile INR: ${inr === 'yes' ? '✓ Yes' : '✗ No'}</div>
+                <div>Age >65: ${age === 'yes' ? '✓ Yes' : '✗ No'}</div>
+                <div>Bleeding Drugs: ${drugs === 'yes' ? '✓ Yes' : '✗ No'}</div>
+                <div>Alcohol Use: ${alcohol === 'yes' ? '✓ Yes' : '✗ No'}</div>
+            </div>
+        </div>
+    `;
+    resultBox.classList.add('show');
+}
+
+function getRiskColor(riskCategory) {
+    switch (riskCategory) {
+        case 'Low':
+            return 'linear-gradient(135deg, #4CAF50 0%, #45a049 100%)';
+        case 'Moderate':
+            return 'linear-gradient(135deg, #FFC107 0%, #FFB300 100%)';
+        case 'High':
+            return 'linear-gradient(135deg, #FF9800 0%, #F57C00 100%)';
+        case 'Very High':
+            return 'linear-gradient(135deg, #f44336 0%, #da190b 100%)';
+        default:
+            return 'linear-gradient(135deg, #2196F3 0%, #0b7dda 100%)';
+    }
+}
+
+function resetHasbled() {
+    document.getElementById('hasbledForm').reset();
+    document.getElementById('hasbledResult').classList.remove('show');
+    document.getElementById('hasbledError').classList.remove('show');
+}
