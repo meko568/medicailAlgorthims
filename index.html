@@ -20,6 +20,7 @@
             <button class="tab-button active" onclick="switchTab('score2')">SCORE2</button>
             <button class="tab-button" onclick="switchTab('prevent')">PREVENT</button>
             <button class="tab-button" onclick="switchTab('hasbled')">HAS-BLED</button>
+            <button class="tab-button" onclick="switchTab('cha2ds2')">CHA₂DS₂-VASc</button>
         </div>
 
         <div class="content">
@@ -274,6 +275,129 @@
                     <div class="button-group">
                         <button type="button" class="btn-calculate" onclick="calculatePrevent()">Calculate Risk</button>
                         <button type="button" class="btn-reset" onclick="resetPrevent()">Clear Form</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- CHA₂DS₂-VASc Calculator -->
+            <div id="cha2ds2" class="tab-content">
+                <div class="info-box">
+                    <strong>ℹ️ CHA₂DS₂-VASc Score for Atrial Fibrillation</strong><br>
+                    Calculates stroke risk for patients with atrial fibrillation and determines need for anticoagulation
+                    therapy.
+                </div>
+
+                <form id="cha2ds2Form">
+                    <div class="calculator-section">
+                        <div class="section-title">Patient Risk Factors</div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label>Sex *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2Sex1" name="cha2ds2_sex" value="male" required>
+                                        <label for="cha2ds2Sex1">Male</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2Sex2" name="cha2ds2_sex" value="female" required>
+                                        <label for="cha2ds2Sex2">Female</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="cha2ds2Age">Age (years) *</label>
+                                <input type="number" id="cha2ds2Age" name="cha2ds2_age" min="18" max="120" required
+                                    placeholder="e.g., 65">
+                                <span class="hint">Patient age in years</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label>CHF (Congestive Heart Failure) History *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2CHF1" name="cha2ds2_chf" value="no" required>
+                                        <label for="cha2ds2CHF1">No</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2CHF2" name="cha2ds2_chf" value="yes" required>
+                                        <label for="cha2ds2CHF2">Yes</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label>Hypertension History *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2HTN1" name="cha2ds2_htn" value="no" required>
+                                        <label for="cha2ds2HTN1">No</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2HTN2" name="cha2ds2_htn" value="yes" required>
+                                        <label for="cha2ds2HTN2">Yes</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label>Stroke/TIA/Thromboembolism History *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2Stroke1" name="cha2ds2_stroke" value="no"
+                                            required>
+                                        <label for="cha2ds2Stroke1">No</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2Stroke2" name="cha2ds2_stroke" value="yes"
+                                            required>
+                                        <label for="cha2ds2Stroke2">Yes</label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label>Vascular Disease History *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2Vasc1" name="cha2ds2_vasc" value="no" required>
+                                        <label for="cha2ds2Vasc1">No</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2Vasc2" name="cha2ds2_vasc" value="yes" required>
+                                        <label for="cha2ds2Vasc2">Yes (MI, PAD, or aortic plaque)</label>
+                                    </div>
+                                </div>
+                                <span class="hint">Prior MI, peripheral artery disease, or aortic plaque</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <div class="field">
+                                <label>Diabetes History *</label>
+                                <div class="radio-group">
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2DM1" name="cha2ds2_diabetes" value="no" required>
+                                        <label for="cha2ds2DM1">No</label>
+                                    </div>
+                                    <div class="radio-option">
+                                        <input type="radio" id="cha2ds2DM2" name="cha2ds2_diabetes" value="yes"
+                                            required>
+                                        <label for="cha2ds2DM2">Yes</label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="error-box" id="cha2ds2Error"></div>
+                    <div class="result-box" id="cha2ds2Result"></div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-calculate" onclick="calculateCHA2DS2()">Calculate Risk</button>
+                        <button type="button" class="btn-reset" onclick="resetCHA2DS2()">Clear Form</button>
                     </div>
                 </form>
             </div>
