@@ -841,3 +841,208 @@ function getClinicialEvidenceContent(score, riskPercent) {
         </div>
     `;
 }
+
+// ========== CARPREG II CALCULATOR ==========
+// Risk score for major adverse cardiac events during pregnancy
+// Reference: Silversides CK, et al. J Am Coll Cardiol. 2018;71(24):e215-e235
+function toggleCheckbox(checkboxId, points) {
+    const checkbox = document.getElementById(checkboxId);
+    const label = checkbox.closest('.checkbox-item');
+
+    checkbox.checked = !checkbox.checked;
+
+    if (checkbox.checked) {
+        label.classList.add('selected');
+    } else {
+        label.classList.remove('selected');
+    }
+}
+
+function calculateCARPREG2() {
+    // Clear previous errors
+    const errorBox = document.getElementById('carpreg2Error');
+    errorBox.classList.remove('show');
+
+    // Get all selected checkboxes
+    const selectedCheckboxes = document.querySelectorAll('input[name^="carpreg2_"]:checked');
+
+    if (selectedCheckboxes.length === 0) {
+        showError('carpreg2Error', 'Please select at least one predictor');
+        return;
+    }
+
+    // Calculate total score
+    let totalScore = 0;
+    selectedCheckboxes.forEach(checkbox => {
+        totalScore += parseInt(checkbox.getAttribute('data-points'));
+    });
+
+    // Map score to risk tier based on official CARPREG II algorithm
+    // Reference: Silversides CK, et al. J Am Coll Cardiol. 2018;71(24):e215-e235
+    const riskTable = {
+        0: { eventRate: 5, tier: 'Low risk', color: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' },
+        1: { eventRate: 10, tier: 'Low-Moderate risk', color: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)' },
+        2: { eventRate: 15, tier: 'Moderate risk', color: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' },
+        3: { eventRate: 22, tier: 'High risk', color: 'linear-gradient(135deg, #ef6644 0%, #dc2626 100%)' },
+    };
+
+    // Get risk info (default to very high for scores >= 4)
+    let riskInfo = riskTable[totalScore];
+    if (!riskInfo || totalScore >= 4) {
+        riskInfo = { eventRate: 41, tier: 'Very High risk', color: 'linear-gradient(135deg, #7c2d12 0%, #4c1d12 100%)' };
+    }
+
+    // Display results
+    const resultBox = document.getElementById('carpreg2Result');
+    resultBox.innerHTML = `
+        <div class="result-item">
+            <div style="display: flex; align-items: baseline; gap: 15px; margin-bottom: 20px;">
+                <div class="result-value" style="font-size: 3.5em; font-weight: bold; background: ${riskInfo.color}; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">${totalScore}</div>
+                <div>
+                    <strong style="font-size: 1.2em; color: #0f172a;">CARPREG II Score</strong>
+                    <div style="font-size: 0.95em; color: #64748b; margin-top: 4px;">${riskInfo.tier}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-item" style="margin-top: 25px;">
+            <strong>Estimated Risk of Major Adverse Cardiac Events:</strong>
+            <div style="margin-top: 12px;">
+                <div style="padding: 20px; background: ${riskInfo.color}; border-radius: 8px; text-align: center; color: white;">
+                    <div style="font-size: 2.5em; font-weight: 900; letter-spacing: -1px;">${riskInfo.eventRate}%</div>
+                    <div style="font-size: 0.95em; margin-top: 8px; opacity: 0.95;">Risk during pregnancy and postpartum period</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="result-item" style="margin-top: 25px;">
+            <strong>Risk Classification:</strong>
+            <div class="risk-level" style="background: ${riskInfo.color}; color: white; border: none;">${riskInfo.tier}</div>
+        </div>
+
+        <div class="result-item" style="margin-top: 25px;">
+            <strong>Clinical Recommendations:</strong>
+            <div style="margin-top: 12px; line-height: 1.7; font-size: 0.95em;">
+                ${getCarpreg2Recommendations(totalScore)}
+            </div>
+        </div>
+
+        <div class="result-item" style="margin-top: 25px;">
+            <strong>Selected Predictors (${selectedCheckboxes.length} total):</strong>
+            <div style="margin-top: 12px;">
+                ${Array.from(selectedCheckboxes).map(cb => {
+        const label = cb.closest('.checkbox-item').querySelector('.checkbox-label').textContent;
+        const points = cb.getAttribute('data-points');
+        return `<div style="padding: 8px 12px; background: #f1f5f9; border-radius: 6px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center;">
+                        <span>${label}</span>
+                        <span style="font-weight: 700; color: #3b82f6;">+${points}</span>
+                    </div>`;
+    }).join('')}
+            </div>
+        </div>
+    `;
+    resultBox.classList.add('show');
+}
+
+function getCarpreg2Recommendations(score) {
+    const recommendations = {
+        low: {
+            tier: 'Low risk (Score 0, 5% event rate)',
+            recommendations: [
+                'Pregnancy is well tolerated in most cases',
+                'Continue routine prenatal care and cardiac monitoring',
+                'Standard vaginal delivery is appropriate',
+                'Hemodynamic monitoring during labor recommended',
+                'Consider anesthesia consultation before labor'
+            ]
+        },
+        lowModerate: {
+            tier: 'Low-Moderate risk (Score 1, 10% event rate)',
+            recommendations: [
+                'Close coordination between cardiologist and obstetrician',
+                'Echocardiography at each trimester recommended',
+                'Increased fetal monitoring',
+                'Consider hospital admission for labor and delivery',
+                'Continuous cardiac monitoring during labor advised',
+                'Be prepared for hemodynamic intervention if needed'
+            ]
+        },
+        moderate: {
+            tier: 'Moderate risk (Score 2, 15% event rate)',
+            recommendations: [
+                'Shared decision-making with full risk counseling',
+                'Monthly cardiology evaluations recommended',
+                'Serial echocardiography',
+                'Consider intensive care unit availability for delivery',
+                'Planned hospital admission for labor at term',
+                'Continuous fetal and maternal monitoring',
+                'Have cardiac intervention capabilities available',
+                'Consider delivery before term if deterioration occurs'
+            ]
+        },
+        high: {
+            tier: 'High risk (Score 3, 22% event rate)',
+            recommendations: [
+                'Specialized high-risk cardiac pregnancy program',
+                'Careful risk vs. benefit discussion strongly recommended',
+                'Monthly or more frequent cardiology evaluations',
+                'Frequent echocardiography (every 2-3 months)',
+                'Consider anesthesia and cardiac surgery consultation',
+                'Plan delivery at tertiary care center with ICU',
+                'Consider elective delivery at 37+ weeks if stable',
+                'Continuous cardiac and fetal monitoring',
+                'Be prepared for urgent cesarean or medical intervention',
+                'Discuss risks of pregnancy complications'
+            ]
+        },
+        veryHigh: {
+            tier: 'Very High risk (Score ≥4, ≥41% event rate)',
+            recommendations: [
+                'STRONG recommendation for prepregnancy cardiology counseling',
+                'Consider alternative family planning options',
+                'If pregnancy proceeds, requires specialized tertiary center management',
+                'Multidisciplinary team essential (cardiology, maternal-fetal medicine, anesthesia, cardiac surgery)',
+                'Very frequent cardiology evaluations (biweekly or more)',
+                'Serial echocardiography every 1-2 months',
+                'Plan delivery at tertiary care center with ICU and cardiac surgery',
+                'Elective delivery at 36-37 weeks may be considered',
+                'Continuous telemetry and hemodynamic monitoring',
+                'ICU-level care during labor and immediate postpartum',
+                'Be prepared for urgent cardiac intervention or delivery',
+                'High-risk medications may need optimization',
+                'Informed consent discussion of serious complications essential'
+            ]
+        }
+    };
+
+    let riskInfo;
+    if (score === 0) riskInfo = recommendations.low;
+    else if (score === 1) riskInfo = recommendations.lowModerate;
+    else if (score === 2) riskInfo = recommendations.moderate;
+    else if (score === 3) riskInfo = recommendations.high;
+    else riskInfo = recommendations.veryHigh;
+
+    return `
+        <div style="padding: 15px; background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); border-left: 4px solid #3b82f6; border-radius: 8px; margin-bottom: 15px;">
+            <div style="font-weight: 700; color: #1e40af; margin-bottom: 10px;">${riskInfo.tier}</div>
+            <ul style="margin: 0; padding-left: 20px;">
+                ${riskInfo.recommendations.map(rec => `<li style="margin-bottom: 8px; color: #1a202c; line-height: 1.5;">${rec}</li>`).join('')}
+            </ul>
+        </div>
+        <div style="padding: 12px; background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border-left: 4px solid #f59e0b; border-radius: 8px; color: #92400e;">
+            <strong>⚠️ Important:</strong> These recommendations are based on published guidelines. Individual management should be individualized with the maternal-fetal medicine and cardiology team based on specific cardiac diagnosis and clinical status.
+        </div>
+    `;
+}
+
+function resetCARPREG2() {
+    // Uncheck all checkboxes and remove selected styling
+    document.querySelectorAll('input[name^="carpreg2_"]').forEach(checkbox => {
+        checkbox.checked = false;
+        checkbox.closest('.checkbox-item').classList.remove('selected');
+    });
+
+    // Clear result and error
+    document.getElementById('carpreg2Result').classList.remove('show');
+    document.getElementById('carpreg2Error').classList.remove('show');
+}

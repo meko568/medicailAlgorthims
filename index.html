@@ -21,6 +21,7 @@
             <button class="tab-button" onclick="switchTab('prevent')">PREVENT</button>
             <button class="tab-button" onclick="switchTab('hasbled')">HAS-BLED</button>
             <button class="tab-button" onclick="switchTab('cha2ds2')">CHA₂DS₂-VASc</button>
+            <button class="tab-button" onclick="switchTab('carpreg2')">CARPREG II</button>
         </div>
 
         <div class="content">
@@ -398,6 +399,110 @@
                     <div class="button-group">
                         <button type="button" class="btn-calculate" onclick="calculateCHA2DS2()">Calculate Risk</button>
                         <button type="button" class="btn-reset" onclick="resetCHA2DS2()">Clear Form</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- CARPREG II Calculator -->
+            <div id="carpreg2" class="tab-content">
+                <div class="info-box">
+                    <strong>ℹ️ CARPREG II Risk Score for Pregnancy</strong><br>
+                    Predicts risk of major adverse cardiac events (MACE) during pregnancy in women with known or
+                    suspected cardiac disease.
+                </div>
+
+                <form id="carpreg2Form">
+                    <div class="calculator-section">
+                        <div class="section-title">General Predictors</div>
+                        <div class="form-group full">
+                            <div class="checkbox-list">
+                                <label class="checkbox-item" onclick="toggleCheckbox('carpreg2_mechvalve', 3)">
+                                    <input type="checkbox" id="carpreg2_mechvalve" name="carpreg2_mechval" value="3"
+                                        data-points="3">
+                                    <span class="checkbox-label">Mechanical valve</span>
+                                    <span class="checkbox-points">+3</span>
+                                </label>
+                                <label class="checkbox-item" onclick="toggleCheckbox('carpreg2_cardiac_events', 3)">
+                                    <input type="checkbox" id="carpreg2_cardiac_events" name="carpreg2_events" value="3"
+                                        data-points="3">
+                                    <span class="checkbox-label">Previous cardiac events/arrhythmias</span>
+                                    <span class="checkbox-points">+3</span>
+                                </label>
+                                <label class="checkbox-item" onclick="toggleCheckbox('carpreg2_nyha', 3)">
+                                    <input type="checkbox" id="carpreg2_nyha" name="carpreg2_nyha" value="3"
+                                        data-points="3">
+                                    <span class="checkbox-label">Baseline NYHA III-IV or cyanosis</span>
+                                    <span class="checkbox-points">+3</span>
+                                </label>
+                                <label class="checkbox-item" onclick="toggleCheckbox('carpreg2_ef', 2)">
+                                    <input type="checkbox" id="carpreg2_ef" name="carpreg2_ef" value="2"
+                                        data-points="2">
+                                    <span class="checkbox-label">Ejection fraction &lt; 40%</span>
+                                    <span class="checkbox-points">+2</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="calculator-section">
+                        <div class="section-title">Lesion-Specific Predictors</div>
+                        <div class="form-group full">
+                            <div class="checkbox-list">
+                                <label class="checkbox-item" onclick="toggleCheckbox('carpreg2_aortopathy', 2)">
+                                    <input type="checkbox" id="carpreg2_aortopathy" name="carpreg2_aortopathy" value="2"
+                                        data-points="2">
+                                    <span class="checkbox-label">High-risk aortopathy</span>
+                                    <span class="checkbox-points">+2</span>
+                                </label>
+                                <label class="checkbox-item" onclick="toggleCheckbox('carpreg2_vhd', 2)">
+                                    <input type="checkbox" id="carpreg2_vhd" name="carpreg2_vhd" value="2"
+                                        data-points="2">
+                                    <span class="checkbox-label">High-risk VHD/LVOT obstruction</span>
+                                    <span class="checkbox-points">+2</span>
+                                </label>
+                                <label class="checkbox-item" onclick="toggleCheckbox('carpreg2_phtn', 2)">
+                                    <input type="checkbox" id="carpreg2_phtn" name="carpreg2_phtn" value="2"
+                                        data-points="2">
+                                    <span class="checkbox-label">Pulmonary hypertension (PHTN)</span>
+                                    <span class="checkbox-points">+2</span>
+                                </label>
+                                <label class="checkbox-item" onclick="toggleCheckbox('carpreg2_cad', 2)">
+                                    <input type="checkbox" id="carpreg2_cad" name="carpreg2_cad" value="2"
+                                        data-points="2">
+                                    <span class="checkbox-label">Coronary artery disease (CAD)</span>
+                                    <span class="checkbox-points">+2</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="calculator-section">
+                        <div class="section-title">Obstetric Predictors</div>
+                        <div class="form-group full">
+                            <div class="checkbox-list">
+                                <label class="checkbox-item" onclick="toggleCheckbox('carpreg2_no_intervention', 1)">
+                                    <input type="checkbox" id="carpreg2_no_intervention" name="carpreg2_intervention"
+                                        value="1" data-points="1">
+                                    <span class="checkbox-label">No previous cardiac intervention</span>
+                                    <span class="checkbox-points">+1</span>
+                                </label>
+                                <label class="checkbox-item" onclick="toggleCheckbox('carpreg2_late_assess', 1)">
+                                    <input type="checkbox" id="carpreg2_late_assess" name="carpreg2_assess" value="1"
+                                        data-points="1">
+                                    <span class="checkbox-label">Late pregnancy assessment</span>
+                                    <span class="checkbox-points">+1</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="error-box" id="carpreg2Error"></div>
+                    <div class="result-box" id="carpreg2Result"></div>
+
+                    <div class="button-group">
+                        <button type="button" class="btn-calculate" onclick="calculateCARPREG2()">Calculate
+                            Risk</button>
+                        <button type="button" class="btn-reset" onclick="resetCARPREG2()">Clear Form</button>
                     </div>
                 </form>
             </div>
