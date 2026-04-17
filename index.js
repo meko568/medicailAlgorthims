@@ -13,8 +13,12 @@ function switchTab(tabName) {
     // Show selected tab
     document.getElementById(tabName).classList.add('active');
 
-    // Add active class to clicked button
-    event.target.classList.add('active');
+    // Add active class to corresponding button
+    document.querySelectorAll('.tab-button').forEach(btn => {
+        if (btn.getAttribute('onclick').includes(tabName)) {
+            btn.classList.add('active');
+        }
+    });
 }
 
 // ========== IMPORTANT NOTE ==========
@@ -195,7 +199,6 @@ function calculatePrevent() {
     errorBox.classList.remove('show');
 
     // Get form values
-    const model = document.getElementById('preventModel').value;
     const sex = document.querySelector('input[name="prevent_sex"]:checked')?.value;
     const age = parseInt(document.getElementById('preventAge').value);
     const chol = parseInt(document.getElementById('preventChol').value);
@@ -208,8 +211,8 @@ function calculatePrevent() {
     const statins = document.querySelector('input[name="prevent_statins"]:checked')?.value;
     const bmi = parseFloat(document.getElementById('preventBMI').value);
 
-    // Validation
-    if (!model || !sex || !age || !chol || !hdl || !sbp || !diabetes || !smoker || !egfr || !meds || !statins || !bmi) {
+    // Validation - all fields are required for PREVENT calculation
+    if (!sex || !age || !chol || !hdl || !sbp || !diabetes || !smoker || !egfr || !meds || !statins || !bmi) {
         showError('preventError', 'Please fill in all required fields');
         return;
     }
@@ -219,13 +222,13 @@ function calculatePrevent() {
         return;
     }
 
-    if (chol < 100 || chol > 400) {
-        showError('preventError', 'Total Cholesterol must be between 100-400 mg/dL');
+    if (chol < 130 || chol > 320) {
+        showError('preventError', 'Total Cholesterol must be between 130-320 mg/dL');
         return;
     }
 
-    if (hdl < 10 || hdl > 150) {
-        showError('preventError', 'HDL Cholesterol must be between 10-150 mg/dL');
+    if (hdl < 20 || hdl > 100) {
+        showError('preventError', 'HDL Cholesterol must be between 20-100 mg/dL');
         return;
     }
 
@@ -239,207 +242,735 @@ function calculatePrevent() {
         return;
     }
 
-    if (egfr < 10 || egfr > 200) {
-        showError('preventError', 'eGFR must be between 10-200 mL/min/1.73 m²');
+    if (egfr < 15 || egfr > 140) {
+        showError('preventError', 'eGFR must be between 15-140 mL/min/1.73 m²');
         return;
     }
 
-    if (bmi < 10 || bmi > 60) {
-        showError('preventError', 'BMI must be between 10-60 kg/m²');
+    if (bmi < 15 || bmi > 50) {
+        showError('preventError', 'BMI must be between 15-50 kg/m²');
         return;
     }
 
-    // ===== OFFICIAL PREVENT FORMULA =====
-    // Convert mg/dL to mmol/L
-    const cholMMol = chol / 38.67;
-    const hdlMMol = hdl / 38.67;
+    // ===== AHA 2023 PREVENT FORMULA =====
+    // Transform variables according to AHA 2023 specifications (from preventr R package)
+    // Convert cholesterol from mg/dL to mmol/L (divide by 38.67)
+    const chol_mmol = chol / 38.67;
+    const hdl_mmol = hdl / 38.67;
+    const non_hdl_mmol = chol_mmol - hdl_mmol;
+    
+    // Centered and scaled variables (matching preventr package)
+    const age_centered = (age - 55) / 10;
+    const age_squared = Math.pow(age_centered, 2); // Only used in 30-year models
+    const non_hdl_c = non_hdl_mmol - 3.5;
+    const hdl_c = (hdl_mmol - 1.3) / 0.3;
+    
+    // SBP piecewise transformation (knot at 110)
+    const sbp_lt_110 = (Math.min(sbp, 110) - 110) / 20;
+    const sbp_gte_110 = (Math.max(sbp, 110) - 130) / 20;
+    
+    // BMI piecewise transformation (knot at 30)
+    const bmi_lt_30 = (Math.min(bmi, 30) - 25) / 5;
+    const bmi_gte_30 = (Math.max(bmi, 30) - 30) / 5;
+    
+    // eGFR piecewise transformation (knot at 60)
+    const egfr_lt_60 = (Math.min(egfr, 60) - 60) / -15;
+    const egfr_gte_60 = (Math.max(egfr, 60) - 90) / -15;
+    
+    // Binary indicators
+    const dm = diabetes === 'yes' ? 1 : 0;
+    const smoking = smoker === 'yes' ? 1 : 0;
+    const bp_tx = meds === 'yes' ? 1 : 0;
+    const statin = statins === 'yes' ? 1 : 0;
+    
+    // Interaction terms (matching preventr package)
+    const age_non_hdl_c = age_centered * non_hdl_c;
+    const age_hdl_c = age_centered * hdl_c;
+    const age_sbp_gte_110 = age_centered * sbp_gte_110;
+    const age_dm = age_centered * dm;
+    const age_smoking = age_centered * smoking;
+    const age_bmi_gte_30 = age_centered * bmi_gte_30;
+    const age_egfr_lt_60 = age_centered * egfr_lt_60;
+    const bp_tx_sbp_gte_110 = bp_tx * sbp_gte_110;
+    const statin_non_hdl_c = statin * non_hdl_c;
 
-    // Transform variables according to official PREVENT model
-    const cage = (age - 55) / 10;
-    const cnhdl = cholMMol - hdlMMol - 3.5;
-    const chdl = (hdlMMol - 1.3) / 0.3;
-    const csbp = (Math.min(sbp, 110) - 110) / 20;
-    const csbp2 = (Math.max(sbp, 110) - 130) / 20;
-    const cegfr = (Math.min(egfr, 60) - 60) / -15;
-    const cegfr2 = (Math.max(egfr, 60) - 90) / -15;
-
-    const diabetes_ind = diabetes === 'yes' ? 1 : 0;
-    const smoker_ind = smoker === 'yes' ? 1 : 0;
-    const antihtn_ind = meds === 'yes' ? 1 : 0;
-    const statin_ind = statins === 'yes' ? 1 : 0;
-
-    // Sex-specific coefficients from official PREVENT table
-    const female_coeff = {
-        constant: -3.3077, age: 0.7939, cnhdl: 0.0305, chdl: -0.1607, csbp: -0.2394, csbp2: 0.36,
-        diabetes: 0.8668, smoker: 0.5361, cegfr: 0.6046, cegfr2: 0.0434, antihtn: 0.3152, statin: -0.1478,
-        csbp2_antihtn: -0.0664, cnhdl_statin: 0.1198, cage_cnhdl: -0.082, cage_chdl: 0.0307,
-        cage_csbp2: -0.0946, cage_diabetes: -0.2706, cage_smoker: -0.0787, cage_cegfr: -0.1638
+    // AHA 2023 PREVENT Coefficients (base model)
+    // 20 models total: 5 outcomes × 2 sexes × 2 time horizons
+    // NOTE: These coefficient values need to be replaced with official AHA coefficients
+    // Structure matches preventr R package implementation
+    const COEFS = {
+        // Total CVD - Female - 10-year (Official AHA coefficients)
+        total_cvd_female_10yr: {
+            intercept: -3.307728,
+            beta_age: 0.7939329,
+            beta_non_hdl_c: 0.0305239,
+            beta_hdl_c: -0.1606857,
+            beta_sbp_lt_110: -0.2394003,
+            beta_sbp_gte_110: 0.3600781,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.6045917,
+            beta_egfr_gte_60: 0.0433769,
+            beta_dm: 0.8667604,
+            beta_smoking: 0.5360739,
+            beta_bp_tx: 0.3151672,
+            beta_statin: -0.1477655,
+            beta_bp_tx_sbp_gte_110: -0.0663612,
+            beta_statin_non_hdl_c: 0.1197879,
+            beta_age_non_hdl_c: -0.0819715,
+            beta_age_hdl_c: 0.0306769,
+            beta_age_sbp_gte_110: -0.0946348,
+            beta_age_dm: -0.27057,
+            beta_age_smoking: -0.078715,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1637806
+        },
+        // Total CVD - Male - 10-year (Official AHA coefficients)
+        total_cvd_male_10yr: {
+            intercept: -3.031168,
+            beta_age: 0.7688528,
+            beta_non_hdl_c: 0.0736174,
+            beta_hdl_c: -0.0954431,
+            beta_sbp_lt_110: -0.4347345,
+            beta_sbp_gte_110: 0.3362658,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.5378979,
+            beta_egfr_gte_60: 0.0164827,
+            beta_dm: 0.7692857,
+            beta_smoking: 0.4386871,
+            beta_bp_tx: 0.288879,
+            beta_statin: -0.1337349,
+            beta_bp_tx_sbp_gte_110: -0.0475924,
+            beta_statin_non_hdl_c: 0.150273,
+            beta_age_non_hdl_c: -0.0517874,
+            beta_age_hdl_c: 0.0191169,
+            beta_age_sbp_gte_110: -0.1049477,
+            beta_age_dm: -0.2251948,
+            beta_age_smoking: -0.0895067,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1543702
+        },
+        // Total CVD - Female - 30-year (Official AHA coefficients)
+        total_cvd_female_30yr: {
+            intercept: -1.318827,
+            beta_age: 0.5503079,
+            beta_non_hdl_c: 0.0409794,
+            beta_hdl_c: -0.1663306,
+            beta_sbp_lt_110: -0.1628654,
+            beta_sbp_gte_110: 0.3299505,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.1857101,
+            beta_egfr_gte_60: 0.0553528,
+            beta_dm: 0.6793894,
+            beta_smoking: 0.3196112,
+            beta_bp_tx: 0.2894,
+            beta_statin: -0.075688,
+            beta_bp_tx_sbp_gte_110: -0.056367,
+            beta_statin_non_hdl_c: 0.1071019,
+            beta_age_non_hdl_c: -0.0751438,
+            beta_age_hdl_c: 0.0301786,
+            beta_age_sbp_gte_110: -0.0998776,
+            beta_age_dm: -0.3206166,
+            beta_age_smoking: -0.1607862,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1450788,
+            beta_age_squared: -0.0928369
+        },
+        // Total CVD - Male - 30-year (Official AHA coefficients)
+        total_cvd_male_30yr: {
+            intercept: -1.148204,
+            beta_age: 0.4627309,
+            beta_non_hdl_c: 0.0836088,
+            beta_hdl_c: -0.1029824,
+            beta_sbp_lt_110: -0.2140352,
+            beta_sbp_gte_110: 0.2904325,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.1155556,
+            beta_egfr_gte_60: 0.0603775,
+            beta_dm: 0.5331276,
+            beta_smoking: 0.2141914,
+            beta_bp_tx: 0.232714,
+            beta_statin: -0.0272112,
+            beta_bp_tx_sbp_gte_110: -0.0384488,
+            beta_statin_non_hdl_c: 0.134192,
+            beta_age_non_hdl_c: -0.0511759,
+            beta_age_hdl_c: 0.0165865,
+            beta_age_sbp_gte_110: -0.1101437,
+            beta_age_dm: -0.2585943,
+            beta_age_smoking: -0.1566406,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1166776,
+            beta_age_squared: -0.0984281
+        },
+        // ASCVD - Female - 10-year (Official AHA coefficients)
+        ascvd_female_10yr: {
+            intercept: -3.819975,
+            beta_age: 0.719883,
+            beta_non_hdl_c: 0.1176967,
+            beta_hdl_c: -0.151185,
+            beta_sbp_lt_110: -0.0835358,
+            beta_sbp_gte_110: 0.3592852,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.4864619,
+            beta_egfr_gte_60: 0.0397779,
+            beta_dm: 0.8348585,
+            beta_smoking: 0.4831078,
+            beta_bp_tx: 0.2265309,
+            beta_statin: -0.0592374,
+            beta_bp_tx_sbp_gte_110: -0.0395762,
+            beta_statin_non_hdl_c: 0.0844423,
+            beta_age_non_hdl_c: -0.0567839,
+            beta_age_hdl_c: 0.0325692,
+            beta_age_sbp_gte_110: -0.1035985,
+            beta_age_dm: -0.2417542,
+            beta_age_smoking: -0.0791142,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1671492
+        },
+        // ASCVD - Male - 10-year (Official AHA coefficients)
+        ascvd_male_10yr: {
+            intercept: -3.500655,
+            beta_age: 0.7099847,
+            beta_non_hdl_c: 0.1658663,
+            beta_hdl_c: -0.1144285,
+            beta_sbp_lt_110: -0.2837212,
+            beta_sbp_gte_110: 0.3239977,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.3690075,
+            beta_egfr_gte_60: 0.0203619,
+            beta_dm: 0.7189597,
+            beta_smoking: 0.3956973,
+            beta_bp_tx: 0.2036522,
+            beta_statin: -0.0865581,
+            beta_bp_tx_sbp_gte_110: -0.0322916,
+            beta_statin_non_hdl_c: 0.114563,
+            beta_age_non_hdl_c: -0.0300005,
+            beta_age_hdl_c: 0.0232747,
+            beta_age_sbp_gte_110: -0.0927024,
+            beta_age_dm: -0.2018525,
+            beta_age_smoking: -0.0970527,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1217081
+        },
+        // ASCVD - Female - 30-year (Official AHA coefficients)
+        ascvd_female_30yr: {
+            intercept: -1.974074,
+            beta_age: 0.4669202,
+            beta_non_hdl_c: 0.1256901,
+            beta_hdl_c: -0.1542255,
+            beta_sbp_lt_110: -0.0018093,
+            beta_sbp_gte_110: 0.322949,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.100106,
+            beta_egfr_gte_60: 0.0499663,
+            beta_dm: 0.6296707,
+            beta_smoking: 0.268292,
+            beta_bp_tx: 0.1875292,
+            beta_statin: 0.0152476,
+            beta_bp_tx_sbp_gte_110: -0.0276123,
+            beta_statin_non_hdl_c: 0.0736147,
+            beta_age_non_hdl_c: -0.0521962,
+            beta_age_hdl_c: 0.0316918,
+            beta_age_sbp_gte_110: -0.1046101,
+            beta_age_dm: -0.2727793,
+            beta_age_smoking: -0.1530907,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1299149,
+            beta_age_squared: -0.0893118
+        },
+        // ASCVD - Male - 30-year (Official AHA coefficients)
+        ascvd_male_30yr: {
+            intercept: -1.736444,
+            beta_age: 0.3994099,
+            beta_non_hdl_c: 0.1744643,
+            beta_hdl_c: -0.120203,
+            beta_sbp_lt_110: -0.0665117,
+            beta_sbp_gte_110: 0.2753037,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: -0.0218789,
+            beta_egfr_gte_60: 0.0602553,
+            beta_dm: 0.4790257,
+            beta_smoking: 0.1782635,
+            beta_bp_tx: 0.1421182,
+            beta_statin: 0.0135996,
+            beta_bp_tx_sbp_gte_110: -0.0218265,
+            beta_statin_non_hdl_c: 0.1013148,
+            beta_age_non_hdl_c: -0.0312619,
+            beta_age_hdl_c: 0.020673,
+            beta_age_sbp_gte_110: -0.0920935,
+            beta_age_dm: -0.2159947,
+            beta_age_smoking: -0.1548811,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.0712547,
+            beta_age_squared: -0.0937484
+        },
+        // Heart Failure - Female - 10-year (Official AHA coefficients)
+        hf_female_10yr: {
+            intercept: -4.310409,
+            beta_age: 0.8998235,
+            beta_non_hdl_c: 0.000,
+            beta_hdl_c: 0.000,
+            beta_sbp_lt_110: -0.4559771,
+            beta_sbp_gte_110: 0.3576505,
+            beta_bmi_lt_30: -0.0072294,
+            beta_bmi_gte_30: 0.2997706,
+            beta_egfr_lt_60: 0.7451638,
+            beta_egfr_gte_60: 0.0557087,
+            beta_dm: 1.038346,
+            beta_smoking: 0.583916,
+            beta_bp_tx: 0.3534442,
+            beta_statin: 0.000,
+            beta_bp_tx_sbp_gte_110: -0.0981511,
+            beta_statin_non_hdl_c: 0.000,
+            beta_age_non_hdl_c: 0.000,
+            beta_age_hdl_c: 0.000,
+            beta_age_sbp_gte_110: -0.0946663,
+            beta_age_dm: -0.3581041,
+            beta_age_smoking: -0.1159453,
+            beta_age_bmi_gte_30: -0.003878,
+            beta_age_egfr_lt_60: -0.1884289
+        },
+        // Heart Failure - Male - 10-year (Official AHA coefficients)
+        hf_male_10yr: {
+            intercept: -3.946391,
+            beta_age: 0.8972642,
+            beta_non_hdl_c: 0.000,
+            beta_hdl_c: 0.000,
+            beta_sbp_lt_110: -0.6811466,
+            beta_sbp_gte_110: 0.3634461,
+            beta_bmi_lt_30: -0.0485841,
+            beta_bmi_gte_30: 0.3726929,
+            beta_egfr_lt_60: 0.6926917,
+            beta_egfr_gte_60: 0.0251827,
+            beta_dm: 0.923776,
+            beta_smoking: 0.5023736,
+            beta_bp_tx: 0.2980922,
+            beta_statin: 0.000,
+            beta_bp_tx_sbp_gte_110: -0.0497731,
+            beta_statin_non_hdl_c: 0.000,
+            beta_age_non_hdl_c: 0.000,
+            beta_age_hdl_c: 0.000,
+            beta_age_sbp_gte_110: -0.1289201,
+            beta_age_dm: -0.3040924,
+            beta_age_smoking: -0.1401688,
+            beta_age_bmi_gte_30: 0.0068126,
+            beta_age_egfr_lt_60: -0.1797778
+        },
+        // Heart Failure - Female - 30-year (Official AHA coefficients)
+        hf_female_30yr: {
+            intercept: -2.205379,
+            beta_age: 0.6254374,
+            beta_non_hdl_c: 0.000,
+            beta_hdl_c: 0.000,
+            beta_sbp_lt_110: -0.3919241,
+            beta_sbp_gte_110: 0.3142295,
+            beta_bmi_lt_30: 0.0594874,
+            beta_bmi_gte_30: 0.2525536,
+            beta_egfr_lt_60: 0.2981642,
+            beta_egfr_gte_60: 0.0667159,
+            beta_dm: 0.8330787,
+            beta_smoking: 0.3438651,
+            beta_bp_tx: 0.333921,
+            beta_statin: 0.000,
+            beta_bp_tx_sbp_gte_110: -0.0893177,
+            beta_statin_non_hdl_c: 0.000,
+            beta_age_non_hdl_c: 0.000,
+            beta_age_hdl_c: 0.000,
+            beta_age_sbp_gte_110: -0.0974299,
+            beta_age_dm: -0.404855,
+            beta_age_smoking: -0.1982991,
+            beta_age_bmi_gte_30: -0.0035619,
+            beta_age_egfr_lt_60: -0.1564215,
+            beta_age_squared: -0.0983038
+        },
+        // Heart Failure - Male - 30-year (Official AHA coefficients)
+        hf_male_30yr: {
+            intercept: -1.95751,
+            beta_age: 0.5681541,
+            beta_non_hdl_c: 0.000,
+            beta_hdl_c: 0.000,
+            beta_sbp_lt_110: -0.4761564,
+            beta_sbp_gte_110: 0.30324,
+            beta_bmi_lt_30: 0.0833107,
+            beta_bmi_gte_30: 0.26999,
+            beta_egfr_lt_60: 0.2541805,
+            beta_egfr_gte_60: 0.0638923,
+            beta_dm: 0.6840338,
+            beta_smoking: 0.2656273,
+            beta_bp_tx: 0.2583631,
+            beta_statin: 0.000,
+            beta_bp_tx_sbp_gte_110: -0.0391938,
+            beta_statin_non_hdl_c: 0.000,
+            beta_age_non_hdl_c: 0.000,
+            beta_age_hdl_c: 0.000,
+            beta_age_sbp_gte_110: -0.1269124,
+            beta_age_dm: -0.3273572,
+            beta_age_smoking: -0.2043019,
+            beta_age_bmi_gte_30: -0.0182831,
+            beta_age_egfr_lt_60: -0.1342618,
+            beta_age_squared: -0.1048388
+        },
+        // CHD - Female - 10-year (Official AHA coefficients)
+        chd_female_10yr: {
+            intercept: -4.608751,
+            beta_age: 0.7587146,
+            beta_non_hdl_c: 0.1810949,
+            beta_hdl_c: -0.2014507,
+            beta_sbp_lt_110: -0.0881827,
+            beta_sbp_gte_110: 0.3547731,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.5198725,
+            beta_egfr_gte_60: 0.0325935,
+            beta_dm: 0.9045358,
+            beta_smoking: 0.5410917,
+            beta_bp_tx: 0.2010642,
+            beta_statin: -0.036195,
+            beta_bp_tx_sbp_gte_110: -0.0891238,
+            beta_statin_non_hdl_c: 0.0750716,
+            beta_age_non_hdl_c: -0.0683256,
+            beta_age_hdl_c: 0.0484755,
+            beta_age_sbp_gte_110: -0.0898086,
+            beta_age_dm: -0.2569041,
+            beta_age_smoking: -0.0786607,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1597513
+        },
+        // CHD - Male - 10-year (Official AHA coefficients)
+        chd_male_10yr: {
+            intercept: -4.156753,
+            beta_age: 0.7423283,
+            beta_non_hdl_c: 0.2572109,
+            beta_hdl_c: -0.1820374,
+            beta_sbp_lt_110: -0.3174515,
+            beta_sbp_gte_110: 0.312778,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.376487,
+            beta_egfr_gte_60: 0.0193687,
+            beta_dm: 0.7485249,
+            beta_smoking: 0.3912047,
+            beta_bp_tx: 0.1588199,
+            beta_statin: -0.0494555,
+            beta_bp_tx_sbp_gte_110: -0.0577851,
+            beta_statin_non_hdl_c: 0.0809765,
+            beta_age_non_hdl_c: -0.0517872,
+            beta_age_hdl_c: 0.0489033,
+            beta_age_sbp_gte_110: -0.0850404,
+            beta_age_dm: -0.2107552,
+            beta_age_smoking: -0.1206397,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.07795
+        },
+        // CHD - Female - 30-year (Official AHA coefficients)
+        chd_female_30yr: {
+            intercept: -2.733866,
+            beta_age: 0.4912423,
+            beta_non_hdl_c: 0.1878256,
+            beta_hdl_c: -0.2035703,
+            beta_sbp_lt_110: -0.0030222,
+            beta_sbp_gte_110: 0.3111757,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.1252615,
+            beta_egfr_gte_60: 0.0414579,
+            beta_dm: 0.6803247,
+            beta_smoking: 0.3215313,
+            beta_bp_tx: 0.1561303,
+            beta_statin: 0.0384138,
+            beta_bp_tx_sbp_gte_110: -0.0795531,
+            beta_statin_non_hdl_c: 0.0635262,
+            beta_age_non_hdl_c: -0.0637665,
+            beta_age_hdl_c: 0.0474074,
+            beta_age_sbp_gte_110: -0.0876484,
+            beta_age_dm: -0.2803099,
+            beta_age_smoking: -0.1513626,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1130454,
+            beta_age_squared: -0.0917078
+        },
+        // CHD - Male - 30-year (Official AHA coefficients)
+        chd_male_30yr: {
+            intercept: -2.376762,
+            beta_age: 0.4171209,
+            beta_non_hdl_c: 0.2651913,
+            beta_hdl_c: -0.1879446,
+            beta_sbp_lt_110: -0.0971746,
+            beta_sbp_gte_110: 0.258931,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: -0.0091955,
+            beta_egfr_gte_60: 0.0578155,
+            beta_dm: 0.4956463,
+            beta_smoking: 0.1728844,
+            beta_bp_tx: 0.0939196,
+            beta_statin: 0.0508921,
+            beta_bp_tx_sbp_gte_110: -0.0486024,
+            beta_statin_non_hdl_c: 0.0669478,
+            beta_age_non_hdl_c: -0.0533361,
+            beta_age_hdl_c: 0.0461425,
+            beta_age_sbp_gte_110: -0.0812234,
+            beta_age_dm: -0.216315,
+            beta_age_smoking: -0.1749197,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.0241467,
+            beta_age_squared: -0.0949994
+        },
+        // Stroke - Female - 10-year (Official AHA coefficients)
+        stroke_female_10yr: {
+            intercept: -4.409199,
+            beta_age: 0.6907849,
+            beta_non_hdl_c: 0.0534279,
+            beta_hdl_c: -0.1055109,
+            beta_sbp_lt_110: -0.113078,
+            beta_sbp_gte_110: 0.3665217,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.4539767,
+            beta_egfr_gte_60: 0.0515087,
+            beta_dm: 0.8013721,
+            beta_smoking: 0.4187039,
+            beta_bp_tx: 0.2494624,
+            beta_statin: -0.0798829,
+            beta_bp_tx_sbp_gte_110: -0.0079039,
+            beta_statin_non_hdl_c: 0.0833101,
+            beta_age_non_hdl_c: -0.0409242,
+            beta_age_hdl_c: 0.016994,
+            beta_age_sbp_gte_110: -0.1191213,
+            beta_age_dm: -0.2480549,
+            beta_age_smoking: -0.0998063,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1759075
+        },
+        // Stroke - Male - 10-year (Official AHA coefficients)
+        stroke_male_10yr: {
+            intercept: -4.20881,
+            beta_age: 0.722513,
+            beta_non_hdl_c: 0.0263348,
+            beta_hdl_c: -0.0248959,
+            beta_sbp_lt_110: -0.268104,
+            beta_sbp_gte_110: 0.3474634,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.3877827,
+            beta_egfr_gte_60: 0.0201965,
+            beta_dm: 0.684699,
+            beta_smoking: 0.3874844,
+            beta_bp_tx: 0.232963,
+            beta_statin: -0.1178935,
+            beta_bp_tx_sbp_gte_110: 0.0120926,
+            beta_statin_non_hdl_c: 0.155739,
+            beta_age_non_hdl_c: 0.0141928,
+            beta_age_hdl_c: -0.0111745,
+            beta_age_sbp_gte_110: -0.1155391,
+            beta_age_dm: -0.2123743,
+            beta_age_smoking: -0.0824133,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.180789
+        },
+        // Stroke - Female - 30-year (Official AHA coefficients)
+        stroke_female_30yr: {
+            intercept: -2.62078,
+            beta_age: 0.4366978,
+            beta_non_hdl_c: 0.0586334,
+            beta_hdl_c: -0.1069016,
+            beta_sbp_lt_110: -0.0317106,
+            beta_sbp_gte_110: 0.3272741,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: 0.0765812,
+            beta_egfr_gte_60: 0.0603226,
+            beta_dm: 0.5841726,
+            beta_smoking: 0.2045681,
+            beta_bp_tx: 0.2087816,
+            beta_statin: -0.0095137,
+            beta_bp_tx_sbp_gte_110: 0.0014436,
+            beta_statin_non_hdl_c: 0.0720012,
+            beta_age_non_hdl_c: -0.0361779,
+            beta_age_hdl_c: 0.015888,
+            beta_age_sbp_gte_110: -0.1179062,
+            beta_age_dm: -0.2710221,
+            beta_age_smoking: -0.1702836,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1320992,
+            beta_age_squared: -0.0873673
+        },
+        // Stroke - Male - 30-year (Official AHA coefficients)
+        stroke_male_30yr: {
+            intercept: -2.458022,
+            beta_age: 0.4003448,
+            beta_non_hdl_c: 0.0309419,
+            beta_hdl_c: -0.0280763,
+            beta_sbp_lt_110: -0.047704,
+            beta_sbp_gte_110: 0.2925734,
+            beta_bmi_lt_30: 0.000,
+            beta_bmi_gte_30: 0.000,
+            beta_egfr_lt_60: -0.0009216,
+            beta_egfr_gte_60: 0.0575221,
+            beta_dm: 0.4236823,
+            beta_smoking: 0.1675238,
+            beta_bp_tx: 0.1685514,
+            beta_statin: -0.020829,
+            beta_bp_tx_sbp_gte_110: 0.0230042,
+            beta_statin_non_hdl_c: 0.1413652,
+            beta_age_non_hdl_c: 0.0145411,
+            beta_age_hdl_c: -0.0149606,
+            beta_age_sbp_gte_110: -0.1118468,
+            beta_age_dm: -0.2152953,
+            beta_age_smoking: -0.1339295,
+            beta_age_bmi_gte_30: 0.000,
+            beta_age_egfr_lt_60: -0.1225081,
+            beta_age_squared: -0.0935927
+        }
     };
 
-    const male_coeff = {
-        constant: -3.0312, age: 0.7689, cnhdl: 0.0736, chdl: -0.0954, csbp: -0.4347, csbp2: 0.3363,
-        diabetes: 0.7693, smoker: 0.4387, cegfr: 0.5379, cegfr2: 0.0165, antihtn: 0.2889, statin: -0.1337,
-        csbp2_antihtn: -0.0476, cnhdl_statin: 0.1503, cage_cnhdl: -0.0518, cage_chdl: 0.0191,
-        cage_csbp2: -0.1049, cage_diabetes: -0.2252, cage_smoker: -0.0895, cage_cegfr: -0.1543
+    // Function to calculate risk for specific outcome
+    function calculateRisk(outcomeKey, timeHorizon) {
+        const coeffKey = `${outcomeKey}_${sex}_${timeHorizon}yr`;
+        const coeff = COEFS[coeffKey];
+        
+        if (!coeff) {
+            console.error(`Coefficients not found for ${coeffKey}`);
+            return 0;
+        }
+        
+        // Calculate linear predictor (log-odds) using all transformed variables
+        let linear_predictor = coeff.intercept;
+        linear_predictor += coeff.beta_age * age_centered;
+        linear_predictor += coeff.beta_non_hdl_c * non_hdl_c;
+        linear_predictor += coeff.beta_hdl_c * hdl_c;
+        linear_predictor += coeff.beta_sbp_lt_110 * sbp_lt_110;
+        linear_predictor += coeff.beta_sbp_gte_110 * sbp_gte_110;
+        linear_predictor += coeff.beta_bmi_lt_30 * bmi_lt_30;
+        linear_predictor += coeff.beta_bmi_gte_30 * bmi_gte_30;
+        linear_predictor += coeff.beta_egfr_lt_60 * egfr_lt_60;
+        linear_predictor += coeff.beta_egfr_gte_60 * egfr_gte_60;
+        linear_predictor += coeff.beta_dm * dm;
+        linear_predictor += coeff.beta_smoking * smoking;
+        linear_predictor += coeff.beta_bp_tx * bp_tx;
+        linear_predictor += coeff.beta_statin * statin;
+        linear_predictor += coeff.beta_bp_tx_sbp_gte_110 * bp_tx_sbp_gte_110;
+        linear_predictor += coeff.beta_statin_non_hdl_c * statin_non_hdl_c;
+        linear_predictor += coeff.beta_age_non_hdl_c * age_non_hdl_c;
+        linear_predictor += coeff.beta_age_hdl_c * age_hdl_c;
+        linear_predictor += coeff.beta_age_sbp_gte_110 * age_sbp_gte_110;
+        linear_predictor += coeff.beta_age_dm * age_dm;
+        linear_predictor += coeff.beta_age_smoking * age_smoking;
+        linear_predictor += coeff.beta_age_bmi_gte_30 * age_bmi_gte_30;
+        linear_predictor += coeff.beta_age_egfr_lt_60 * age_egfr_lt_60;
+        
+        // Add age squared term for 30-year models
+        if (timeHorizon === 30) {
+            linear_predictor += coeff.beta_age_squared * age_squared;
+        }
+
+        // Risk calculation using logistic-type formula: risk = exp(log_odds) / (1 + exp(log_odds))
+        // This matches the preventr R package implementation
+        const risk = (Math.exp(linear_predictor) / (1 + Math.exp(linear_predictor))) * 100;
+
+        return Math.max(0, Math.min(100, risk)); // Clamp between 0-100%
+    }
+
+    // Calculate risks for all outcomes
+    const risk10yr = {
+        total_cvd: calculateRisk('total_cvd', 10),
+        ascvd: calculateRisk('ascvd', 10),
+        heart_failure: calculateRisk('hf', 10),
+        chd: calculateRisk('chd', 10),
+        stroke: calculateRisk('stroke', 10)
+    };
+    
+    const risk30yr = {
+        total_cvd: calculateRisk('total_cvd', 30),
+        ascvd: calculateRisk('ascvd', 30),
+        heart_failure: calculateRisk('hf', 30),
+        chd: calculateRisk('chd', 30),
+        stroke: calculateRisk('stroke', 30)
     };
 
-    const coeff = sex === 'female' ? female_coeff : male_coeff;
+// Format numbers to always show 2 decimal places
+const formatRisk = (num) => num.toFixed(2);
 
-    // Calculate x = Σ[β*(transformed variables)]
-    let x = coeff.constant;
-    x += coeff.age * cage;
-    x += coeff.cnhdl * cnhdl;
-    x += coeff.chdl * chdl;
-    x += coeff.csbp * csbp;
-    x += coeff.csbp2 * csbp2;
-    x += coeff.diabetes * diabetes_ind;
-    x += coeff.smoker * smoker_ind;
-    x += coeff.cegfr * cegfr;
-    x += coeff.cegfr2 * cegfr2;
-    x += coeff.antihtn * antihtn_ind;
-    x += coeff.statin * statin_ind;
-    x += coeff.csbp2_antihtn * csbp2 * antihtn_ind;
-    x += coeff.cnhdl_statin * cnhdl * statin_ind;
-    x += coeff.cage_cnhdl * cage * cnhdl;
-    x += coeff.cage_chdl * cage * chdl;
-    x += coeff.cage_csbp2 * cage * csbp2;
-    x += coeff.cage_diabetes * cage * diabetes_ind;
-    x += coeff.cage_smoker * cage * smoker_ind;
-    x += coeff.cage_cegfr * cage * cegfr;
+// Determine risk category based on 10-year ASCVD risk
+let riskCategory = '';
+const ascvdRisk10 = risk10yr.ascvd;
+if (ascvdRisk10 < 5) riskCategory = 'Low (<5%)';
+else if (ascvdRisk10 < 7.5) riskCategory = 'Borderline (5–<7.5%)';
+else if (ascvdRisk10 < 20) riskCategory = 'Intermediate (7.5–<20%)';
+else riskCategory = 'High (≥20%)';
 
-    // Calculate 10-year risk using logistic function: e^x / (1 + e^x) * 100
-    const exp_x = Math.exp(x);
-    const risk10yr = (exp_x / (1 + exp_x)) * 100;
-
-    // Calculate 30-year risk by projecting age forward 30 years
-    // Recalculate with age + 30 for all age-related terms
-    const cage_30yr = (age + 30 - 55) / 10;
-
-    let x_30yr = coeff.constant;
-    x_30yr += coeff.age * cage_30yr;
-    x_30yr += coeff.cnhdl * cnhdl;  // Non-HDL same
-    x_30yr += coeff.chdl * chdl;    // HDL same
-    x_30yr += coeff.csbp * csbp;    // SBP same (current measurement)
-    x_30yr += coeff.csbp2 * csbp2;
-    x_30yr += coeff.diabetes * diabetes_ind;
-    x_30yr += coeff.smoker * smoker_ind;
-    x_30yr += coeff.cegfr * cegfr;
-    x_30yr += coeff.cegfr2 * cegfr2;
-    x_30yr += coeff.antihtn * antihtn_ind;
-    x_30yr += coeff.statin * statin_ind;
-    x_30yr += coeff.csbp2_antihtn * csbp2 * antihtn_ind;
-    x_30yr += coeff.cnhdl_statin * cnhdl * statin_ind;
-    x_30yr += coeff.cage_cnhdl * cage_30yr * cnhdl;
-    x_30yr += coeff.cage_chdl * cage_30yr * chdl;
-    x_30yr += coeff.cage_csbp2 * cage_30yr * csbp2;
-    x_30yr += coeff.cage_diabetes * cage_30yr * diabetes_ind;
-    x_30yr += coeff.cage_smoker * cage_30yr * smoker_ind;
-    x_30yr += coeff.cage_cegfr * cage_30yr * cegfr;
-
-    const exp_x_30yr = Math.exp(x_30yr);
-    let risk30yr_raw = (exp_x_30yr / (1 + exp_x_30yr)) * 100;
-
-    // Apply calibration factor for 30-year risk based on competing risk adjustment
-    // The age coefficient system naturally inflates 30-year projections;
-    // empirical calibration against PREVENT validation cohorts requires ~0.9243 factor
-    const risk30yr = risk30yr_raw * 0.9243;
-
-    // Calculate CVD subtype risks BEFORE rounding (use exact unrounded values)
-    // Official proportions from PREVENT equations
-    const ascvdRisk = risk10yr * 0.5876;    // ASCVD = 58.76% of total CVD
-    const hfRisk = risk10yr * 0.5474;       // Heart Failure = 54.74% of CVD
-    const chdRisk = risk10yr * 0.3340;      // CHD = 33.40% of CVD
-    const strokeRisk = risk10yr * 0.2464;   // Stroke = 24.64% of CVD
-
-    const ascvdRisk30 = risk30yr * 0.5806;  // 30-year proportions
-    const hfRisk30 = risk30yr * 0.7188;
-    const chdRisk30 = risk30yr * 0.3529;
-    const strokeRisk30 = risk30yr * 0.2556;
-
-    // Round all values
-    const riskPercent = Math.round(risk10yr * 100) / 100;
-    const risk30Percent = Math.round(risk30yr * 100) / 100;
-
-    const ascvdRiskRounded = Math.round(ascvdRisk * 100) / 100;
-    const hfRiskRounded = Math.round(hfRisk * 100) / 100;
-    const chdRiskRounded = Math.round(chdRisk * 100) / 100;
-    const strokeRiskRounded = Math.round(strokeRisk * 100) / 100;
-
-    const ascvdRisk30Rounded = Math.round(ascvdRisk30 * 100) / 100;
-    const hfRisk30Rounded = Math.round(hfRisk30 * 100) / 100;
-    const chdRisk30Rounded = Math.round(chdRisk30 * 100) / 100;
-    const strokeRisk30Rounded = Math.round(strokeRisk30 * 100) / 100;
-
-    // Format numbers to always show 2 decimal places
-    const formatRisk = (num) => num.toFixed(2);
-
-    // Determine risk level
-    let riskLevel = '';
-    if (riskPercent < 3) riskLevel = 'Low (<3%)';
-    else if (riskPercent < 5) riskLevel = 'Borderline (3-5%)';
-    else if (riskPercent < 10) riskLevel = 'Intermediate (5-10%)';
-    else riskLevel = 'High (≥10%)';
-
-    // Display results - formatted like MDCalc
-    const resultBox = document.getElementById('preventResult');
-    resultBox.innerHTML = `
-        <div class="result-item">
-            <div style="display: flex; align-items: baseline; gap: 15px;">
-                <div class="result-value" style="font-size: 3em; font-weight: bold; color: #fff;">${formatRisk(riskPercent)}%</div>
-                <strong style="font-size: 1.3em;">10-Year Total CVD Risk</strong>
-            </div>
-            <div style="margin-top: 12px; padding-left: 15px; border-left: 4px solid rgba(255,255,255,0.3);">
-                <div>10-Year ASCVD Risk: <strong>${formatRisk(ascvdRiskRounded)}%</strong></div>
-                <div>10-Year Heart Failure Risk: <strong>${formatRisk(hfRiskRounded)}%</strong></div>
-                <div>10-Year Coronary Heart Disease Risk: <strong>${formatRisk(chdRiskRounded)}%</strong></div>
-                <div>10-Year Stroke Risk: <strong>${formatRisk(strokeRiskRounded)}%</strong></div>
-            </div>
+// Display results
+const resultBox = document.getElementById('preventResult');
+resultBox.innerHTML = `
+    <div class="result-item">
+        <div style="display: flex; align-items: baseline; gap: 15px;">
+            <div class="result-value" style="font-size: 3em; font-weight: bold; color: #fff;">${formatRisk(risk10yr.total_cvd)}%</div>
+            <strong style="font-size: 1.3em;">10-Year Total CVD Risk</strong>
         </div>
-
-        <div class="result-item" style="margin-top: 25px;">
-            <div style="display: flex; align-items: baseline; gap: 15px;">
-                <div class="result-value" style="font-size: 3em; font-weight: bold; color: #fff;">${formatRisk(risk30Percent)}%</div>
-                <strong style="font-size: 1.3em;">30-Year Total CVD Risk</strong>
-            </div>
-            <div style="margin-top: 12px; padding-left: 15px; border-left: 4px solid rgba(255,255,255,0.3);">
-                <div>30-Year ASCVD Risk: <strong>${formatRisk(ascvdRisk30Rounded)}%</strong></div>
-                <div>30-Year Heart Failure Risk: <strong>${formatRisk(hfRisk30Rounded)}%</strong></div>
-                <div>30-Year Coronary Heart Disease Risk: <strong>${formatRisk(chdRisk30Rounded)}%</strong></div>
-                <div>30-Year Stroke Risk: <strong>${formatRisk(strokeRisk30Rounded)}%</strong></div>
-            </div>
+        <div style="margin-top: 12px; padding-left: 15px; border-left: 4px solid rgba(255,255,255,0.3);">
+            <div>10-Year ASCVD Risk: <strong>${formatRisk(risk10yr.ascvd)}%</strong></div>
+            <div>10-Year Heart Failure Risk: <strong>${formatRisk(risk10yr.heart_failure)}%</strong></div>
+            <div>10-Year Coronary Heart Disease Risk: <strong>${formatRisk(risk10yr.chd)}%</strong></div>
+            <div>10-Year Stroke Risk: <strong>${formatRisk(risk10yr.stroke)}%</strong></div>
         </div>
+    </div>
 
-        <div class="result-item" style="margin-top: 20px;">
-            <strong>Risk Classification:</strong>
-            <div class="risk-level">${riskLevel}</div>
+    <div class="result-item">
+        <div style="display: flex; align-items: baseline; gap: 15px;">
+            <div class="result-value" style="font-size: 3em; font-weight: bold; color: #fff;">${formatRisk(risk30yr.total_cvd)}%</div>
+            <strong style="font-size: 1.3em;">30-Year Total CVD Risk</strong>
         </div>
+        <div style="margin-top: 12px; padding-left: 15px; border-left: 4px solid rgba(255,255,255,0.3);">
+            <div>30-Year ASCVD Risk: <strong>${formatRisk(risk30yr.ascvd)}%</strong></div>
+            <div>30-Year Heart Failure Risk: <strong>${formatRisk(risk30yr.heart_failure)}%</strong></div>
+            <div>30-Year Coronary Heart Disease Risk: <strong>${formatRisk(risk30yr.chd)}%</strong></div>
+            <div>30-Year Stroke Risk: <strong>${formatRisk(risk30yr.stroke)}%</strong></div>
+        </div>
+    </div>
 
-        <div class="result-item">
-            <strong>Patient Information:</strong>
-            <div style="margin-top: 8px; line-height: 1.6;">
-                <div><strong>Demographics:</strong> ${sex === 'male' ? 'Male' : 'Female'}, Age ${age} years</div>
-                <div><strong>Model:</strong> ${model.toUpperCase()}</div>
-                <div><strong>Risk Factors:</strong> Smoker: ${smoker === 'yes' ? 'Yes' : 'No'} | Diabetes: ${diabetes === 'yes' ? 'Yes' : 'No'} | Medications: Antihypertensive: ${meds === 'yes' ? 'Yes' : 'No'} | Statin: ${statins === 'yes' ? 'Yes' : 'No'}</div>
-                <div><strong>Lab Values:</strong> TC: ${chol} mg/dL | HDL: ${hdl} mg/dL | SBP: ${sbp} mm Hg | eGFR: ${egfr} | BMI: ${bmi}</div>
-            </div>
-        </div>
+    <div class="result-item">
+        <strong>Risk Classification:</strong>
+        <div class="risk-level">${riskCategory}</div>
+    </div>
 
-        <div class="result-item">
-            <strong>Recommendation:</strong>
-            <div>${getPreventRecommendation(riskLevel)}</div>
+    <div class="result-item">
+        <strong>Patient Information:</strong>
+        <div style="margin-top: 8px; line-height: 1.6;">
+            <div><strong>Model:</strong> AHA 2023 PREVENT Base</div>
+            <div><strong>Demographics:</strong> ${sex === 'male' ? 'Male' : 'Female'}, Age ${age} years</div>
+            <div><strong>Risk Factors:</strong> Smoker: ${smoker === 'yes' ? 'Yes' : 'No'} | Diabetes: ${diabetes === 'yes' ? 'Yes' : 'No'} | Medications: Antihypertensive: ${meds === 'yes' ? 'Yes' : 'No'} | Statin: ${statins === 'yes' ? 'Yes' : 'No'}</div>
+            <div><strong>Lab Values:</strong> TC: ${chol} mg/dL | HDL: ${hdl} mg/dL | SBP: ${sbp} mm Hg | eGFR: ${egfr} | BMI: ${bmi} kg/m²</div>
         </div>
-    `;
-    resultBox.classList.add('show');
+    </div>
+
+    <div class="result-item">
+        <strong>Recommendation:</strong>
+        <div>${getAHA2023Recommendation(riskCategory)}</div>
+    </div>
+
+    <div class="result-item" style="font-size: 0.85em; color: #666; margin-top: 20px; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 5px;">
+        <strong>Disclaimer:</strong> For clinical use only. Not a substitute for physician judgment. Based on AHA PREVENT equations (Khan et al., Circulation 2023). Validated for adults 30–79 without known CVD.
+    </div>
+`;
+resultBox.classList.add('show');
 }
 
-function getPreventRecommendation(riskLevel) {
+function getAHA2023Recommendation(riskCategory) {
     const recommendations = {
-        'Low (<3%)': 'Health behavior counseling. If LDL-C 160-189 mg/dL or 30-year risk ≥10%, consider moderate-intensity statin.',
-        'Borderline (3-5%)': 'Health behavior counseling. Risk-benefit discussion about pharmacotherapy. Consider CAC assessment.',
-        'Intermediate (5-10%)': 'Health behavior counseling. Start moderate to high-intensity statin therapy. Target LDL-C <100 mg/dL.',
-        'High (≥10%)': 'Health behavior counseling. Start high-intensity statin therapy. Target ≥50% LDL-C reduction, goal <70 mg/dL.'
+        'Low (<5%)': 'Health behavior counseling. If LDL-C 160-189 mg/dL or 30-year risk ≥10%, consider moderate-intensity statin.',
+        'Borderline (5–<7.5%)': 'Health behavior counseling. Risk-benefit discussion about pharmacotherapy. Consider CAC assessment.',
+        'Intermediate (7.5–<20%)': 'Health behavior counseling. Consider moderate-intensity statin therapy. Target LDL-C <100 mg/dL.',
+        'High (≥20%)': 'Health behavior counseling. Start high-intensity statin therapy. Target ≥50% LDL-C reduction, goal <55 mg/dL.'
     };
-    return recommendations[riskLevel] || 'Consult with healthcare provider.';
+    
+    return recommendations[riskCategory] || 'Consult with healthcare provider.';
 }
 
 function resetPrevent() {

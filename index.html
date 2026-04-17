@@ -1,5 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
+
+v<html lang="en">
 
 <head>
     <meta charset="UTF-8">
@@ -126,7 +126,8 @@
                 <div class="info-box">
                     <strong>ℹ️ Predicting Risk of Cardiovascular Disease EVENTs (PREVENT)</strong><br>
                     Predicts 10- and 30-year risk of CVD and CVD subtypes in US-based patients aged 30-79 without known
-                    CVD.
+                    CVD.<br><br>
+                    <em>For clinical use only. Not a substitute for physician judgment. Based on AHA PREVENT equations (Khan et al., Circulation 2023). Validated for adults 30–79 without known CVD.</em>
                 </div>
 
                 <form id="preventForm">
@@ -134,17 +135,6 @@
                         <div class="section-title">Patient Information</div>
 
                         <div class="form-group">
-                            <div class="field">
-                                <label for="preventModel">Model Type *</label>
-                                <select id="preventModel" name="prevent_model" required>
-                                    <option value="">- Select Model -</option>
-                                    <option value="base">Base</option>
-                                    <option value="uacr">uACR</option>
-                                    <option value="hba1c">HbA1c</option>
-                                    <option value="sdi">SDI</option>
-                                    <option value="full">Full</option>
-                                </select>
-                            </div>
                             <div class="field">
                                 <label>Sex *</label>
                                 <div class="radio-group">
@@ -167,30 +157,30 @@
                                     placeholder="e.g., 55">
                                 <span class="hint">Range: 30-79 years</span>
                             </div>
-                            <div class="field">
-                                <label for="preventChol">Total Cholesterol *</label>
-                                <input type="number" id="preventChol" name="prevent_chol" min="100" max="400" required
-                                    placeholder="e.g., 220">
-                                <span class="hint">Norm: 150-200 mg/dL</span>
-                            </div>
                         </div>
 
                         <div class="form-group">
                             <div class="field">
-                                <label for="preventHDL">HDL Cholesterol *</label>
-                                <input type="number" id="preventHDL" name="prevent_hdl" min="10" max="150" required
-                                    placeholder="e.g., 45">
-                                <span class="hint">Norm: 20-60 mg/dL</span>
+                                <label for="preventChol">Total Cholesterol *</label>
+                                <input type="number" id="preventChol" name="prevent_chol" min="130" max="320" required
+                                    placeholder="e.g., 220">
+                                <span class="hint">Range: 130-320 mg/dL</span>
                             </div>
+                            <div class="field">
+                                <label for="preventHDL">HDL Cholesterol *</label>
+                                <input type="number" id="preventHDL" name="prevent_hdl" min="20" max="100" required
+                                    placeholder="e.g., 45">
+                                <span class="hint">Range: 20-100 mg/dL</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
                             <div class="field">
                                 <label for="preventSBP">Systolic Blood Pressure (SBP) *</label>
                                 <input type="number" id="preventSBP" name="prevent_sbp" min="80" max="220" required
                                     placeholder="e.g., 140">
                                 <span class="hint">Norm: 100-120 mm Hg</span>
                             </div>
-                        </div>
-
-                        <div class="form-group">
                             <div class="field">
                                 <label>Diabetes *</label>
                                 <div class="radio-group">
@@ -206,6 +196,9 @@
                                     </div>
                                 </div>
                             </div>
+                        </div>
+
+                        <div class="form-group">
                             <div class="field">
                                 <label>Current Smoker *</label>
                                 <div class="radio-group">
@@ -221,15 +214,15 @@
                                     </div>
                                 </div>
                             </div>
+                            <div class="field">
+                                <label for="preventEGFR">eGFR (Estimated GFR) *</label>
+                                <input type="number" id="preventEGFR" name="prevent_egfr" min="15" max="140" required
+                                    placeholder="e.g., 90">
+                                <span class="hint">Range: 15-140 mL/min/1.73 m²</span>
+                            </div>
                         </div>
 
                         <div class="form-group">
-                            <div class="field">
-                                <label for="preventEGFR">eGFR (Estimated GFR) *</label>
-                                <input type="number" id="preventEGFR" name="prevent_egfr" min="10" max="200" required
-                                    placeholder="e.g., 90">
-                                <span class="hint">Norm: 90-120 mL/min/1.73 m²</span>
-                            </div>
                             <div class="field">
                                 <label>Using Anti-Hypertensive Medication *</label>
                                 <div class="radio-group">
@@ -243,9 +236,6 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
-
-                        <div class="form-group">
                             <div class="field">
                                 <label>Using Statins *</label>
                                 <div class="radio-group">
@@ -261,11 +251,14 @@
                                     </div>
                                 </div>
                             </div>
+                        </div>
+
+                        <div class="form-group">
                             <div class="field">
                                 <label for="preventBMI">BMI (Body Mass Index) *</label>
-                                <input type="number" id="preventBMI" name="prevent_bmi" min="10" max="60" step="0.1"
-                                    required placeholder="e.g., 25">
-                                <span class="hint">Norm: 20-25 kg/m²</span>
+                                <input type="number" id="preventBMI" name="prevent_bmi" min="15" max="50" step="0.1"
+                                    placeholder="e.g., 25" required>
+                                <span class="hint">Range: 15-50 kg/m²</span>
                             </div>
                         </div>
                     </div>
