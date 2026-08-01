@@ -1577,3 +1577,118 @@ function resetCARPREG2() {
     document.getElementById('carpreg2Result').classList.remove('show');
     document.getElementById('carpreg2Error').classList.remove('show');
 }
+
+// ========== HFpEF-ABA CALCULATOR ==========
+// Screening tool for heart failure with preserved ejection fraction
+// Formula: probability = (e^y / (1 + e^y)) * 100
+// Where y = -7.78875077116607 + (0.0625642747159337 * age) + (0.135149246234458 * BMI) + (2.04080564803471 * AF)
+function calculateHFpEFABA() {
+    // Clear previous errors
+    const errorBox = document.getElementById('hfpefabaError');
+    errorBox.classList.remove('show');
+
+    // Get form values
+    const age = parseFloat(document.getElementById('hfpefabaAge').value);
+    const bmi = parseFloat(document.getElementById('hfpefabaBMI').value);
+    const af = document.querySelector('input[name="hfpefaba_af"]:checked')?.value;
+
+    // Validation
+    if (!age || !bmi || !af) {
+        showError('hfpefabaError', 'Please fill in all required fields');
+        return;
+    }
+
+    if (age < 18 || age > 120) {
+        showError('hfpefabaError', 'Age must be between 18-120 years');
+        return;
+    }
+
+    if (bmi < 15 || bmi > 60) {
+        showError('hfpefabaError', 'BMI must be between 15-60 kg/m²');
+        return;
+    }
+
+    // ===== HFpEF-ABA FORMULA =====
+    // Convert AF to binary (1 for yes, 0 for no)
+    const afBinary = af === 'yes' ? 1 : 0;
+
+    // Calculate y using the official formula
+    const y = -7.78875077116607 + (0.0625642747159337 * age) + (0.135149246234458 * bmi) + (2.04080564803471 * afBinary);
+
+    // Calculate Z = e^y
+    const Z = Math.exp(y);
+
+    // Calculate probability = (Z / (1 + Z)) * 100
+    const probability = (Z / (1 + Z)) * 100;
+
+    // Round to 1 decimal place
+    const probabilityRounded = Math.round(probability * 10) / 10;
+
+    // Determine risk category
+    let riskCategory = '';
+    let riskColor = '';
+
+    if (probabilityRounded < 25) {
+        riskCategory = 'Low probability';
+        riskColor = 'linear-gradient(135deg, #4CAF50 0%, #45a049 100%)';
+    } else if (probabilityRounded <= 80) {
+        riskCategory = 'Intermediate probability';
+        riskColor = 'linear-gradient(135deg, #FFC107 0%, #FFB300 100%)';
+    } else {
+        riskCategory = 'High probability';
+        riskColor = 'linear-gradient(135deg, #f44336 0%, #da190b 100%)';
+    }
+
+    // Display results
+    const resultBox = document.getElementById('hfpefabaResult');
+    resultBox.innerHTML = `
+        <div class="result-item">
+            <div style="display: flex; align-items: baseline; gap: 15px;">
+                <div class="result-value" style="font-size: 3em; font-weight: bold; color: #fff;">${probabilityRounded}%</div>
+                <strong style="font-size: 1.3em;">HFpEF Probability</strong>
+            </div>
+        </div>
+
+        <div class="result-item" style="margin-top: 20px;">
+            <strong>Risk Classification:</strong>
+            <div class="risk-level" style="background: ${riskColor}; color: white; border: none;">${riskCategory}</div>
+        </div>
+
+        <div class="result-item">
+            <strong>Patient Information:</strong>
+            <div style="margin-top: 8px; line-height: 1.6;">
+                <div><strong>Age:</strong> ${age} years</div>
+                <div><strong>BMI:</strong> ${bmi} kg/m²</div>
+                <div><strong>Atrial Fibrillation History:</strong> ${af === 'yes' ? 'Yes' : 'No'}</div>
+            </div>
+        </div>
+
+        <div class="result-item">
+            <strong>Clinical Recommendation:</strong>
+            <div style="margin-top: 8px; line-height: 1.6; font-size: 0.95em;">
+                ${getHFpEFABARecommendation(probabilityRounded)}
+            </div>
+        </div>
+
+        <div class="result-item" style="margin-top: 20px; padding: 15px; background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border-left: 4px solid #f59e0b; border-radius: 8px; color: #92400e;">
+            <strong>⚠️ Disclaimer:</strong> For screening only, not for diagnosis. If probability <25%, consider alternate diagnosis. If intermediate/high, consider cardiology referral for further workup.
+        </div>
+    `;
+    resultBox.classList.add('show');
+}
+
+function getHFpEFABARecommendation(probability) {
+    if (probability < 25) {
+        return 'Low probability of HFpEF. Consider alternate diagnosis. Further cardiac evaluation may not be necessary if symptoms suggest other etiologies.';
+    } else if (probability <= 80) {
+        return 'Intermediate probability of HFpEF. Consider cardiology referral for further workup, including echocardiography with diastolic assessment and natriuretic peptide testing.';
+    } else {
+        return 'High probability of HFpEF. Cardiology referral strongly recommended for comprehensive evaluation including echocardiography, biomarkers, and consideration of HFpEF-specific management.';
+    }
+}
+
+function resetHFpEFABA() {
+    document.getElementById('hfpefabaForm').reset();
+    document.getElementById('hfpefabaResult').classList.remove('show');
+    document.getElementById('hfpefabaError').classList.remove('show');
+}
